@@ -23,3 +23,13 @@ data object ProfileRoute
 
 @Serializable
 data class LocationDetailRoute(val locationId: String)
+
+@Serializable
+data class AddEditItemRoute(
+    val itemId: String? = null,
+    val prefilledLocationId: String? = null,
+    val prefilledBarcode: String? = null
+)
+
+@Serializable
+data class ItemDetailRoute(val itemId: String)

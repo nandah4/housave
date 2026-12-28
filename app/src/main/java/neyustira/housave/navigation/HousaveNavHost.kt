@@ -36,6 +36,10 @@ import neyustira.housave.core.designsystem.component.HousaveBottomTab
 import neyustira.housave.core.designsystem.component.HousaveEmptyState
 import neyustira.housave.core.designsystem.component.HousaveTopAppBar
 import neyustira.housave.core.designsystem.component.QuickActionBottomSheet
+import neyustira.housave.feature.item.AddEditItemScreen
+import neyustira.housave.feature.item.AddEditItemViewModel
+import neyustira.housave.feature.item.ItemDetailScreen
+import neyustira.housave.feature.item.ItemDetailViewModel
 import neyustira.housave.feature.location.LocationDetailScreen
 import neyustira.housave.feature.location.LocationDetailViewModel
 import neyustira.housave.feature.onboarding.OnboardingScreen
@@ -45,6 +49,8 @@ import neyustira.housave.feature.onboarding.SplashScreen
 import neyustira.housave.feature.onboarding.SplashViewModel
 
 private const val DELETED_LOCATION_NAME_KEY = "deleted_location_name"
+private const val DELETED_ITEM_NAME_KEY = "deleted_item_name"
+private const val ITEM_SNACKBAR_MESSAGE_KEY = "item_snackbar_message"
 
 @Composable
 fun HousaveNavHost(
@@ -113,11 +119,26 @@ fun HousaveNavHost(
             val viewModel: LocationDetailViewModel = hiltViewModel()
             val context = LocalContext.current
             val deletedChildName = backStackEntry.savedStateHandle.get<String>(DELETED_LOCATION_NAME_KEY)
+            val deletedItemName = backStackEntry.savedStateHandle.get<String>(DELETED_ITEM_NAME_KEY)
+            val externalMessage = when {
+                !deletedChildName.isNullOrBlank() -> context.getString(
+                    R.string.location_detail_deleted_snackbar,
+                    deletedChildName
+                )
+                !deletedItemName.isNullOrBlank() -> context.getString(
+                    R.string.item_detail_deleted_snackbar,
+                    deletedItemName
+                )
+                else -> null
+            }
             LocationDetailScreen(
                 viewModel = viewModel,
                 onNavigateBack = { navController.popBackStack() },
                 onLocationClick = { childLocationId ->
                     navController.navigate(LocationDetailRoute(childLocationId))
+                },
+                onItemClick = { itemId ->
+                    navController.navigate(ItemDetailRoute(itemId))
                 },
                 onLocationDeleted = { deletedName ->
                     navController.previousBackStackEntry
@@ -125,11 +146,66 @@ fun HousaveNavHost(
                         ?.set(DELETED_LOCATION_NAME_KEY, deletedName)
                     navController.popBackStack()
                 },
-                externalSnackbarMessage = deletedChildName?.let {
-                    context.getString(R.string.location_detail_deleted_snackbar, it)
-                },
+                externalSnackbarMessage = externalMessage,
                 onExternalSnackbarShown = {
                     backStackEntry.savedStateHandle.remove<String>(DELETED_LOCATION_NAME_KEY)
+                    backStackEntry.savedStateHandle.remove<String>(DELETED_ITEM_NAME_KEY)
+                }
+            )
+        }
+
+        composable<AddEditItemRoute> {
+            val viewModel: AddEditItemViewModel = hiltViewModel()
+            val context = LocalContext.current
+            AddEditItemScreen(
+                viewModel = viewModel,
+                onNavigateBack = { navController.popBackStack() },
+                onItemSaved = { savedId, savedName, isEditing ->
+                    if (isEditing) {
+                        navController.previousBackStackEntry
+                            ?.savedStateHandle
+                            ?.set(
+                                ITEM_SNACKBAR_MESSAGE_KEY,
+                                context.getString(R.string.item_form_saved_updated, savedName)
+                            )
+                        navController.popBackStack()
+                    } else {
+                        navController.navigate(ItemDetailRoute(savedId)) {
+                            popUpTo<AddEditItemRoute> { inclusive = true }
+                        }
+                        navController.currentBackStackEntry
+                            ?.savedStateHandle
+                            ?.set(
+                                ITEM_SNACKBAR_MESSAGE_KEY,
+                                context.getString(R.string.item_form_saved_created, savedName)
+                            )
+                    }
+                }
+            )
+        }
+
+        composable<ItemDetailRoute> { backStackEntry ->
+            val viewModel: ItemDetailViewModel = hiltViewModel()
+            val itemSnackbarMessage = backStackEntry.savedStateHandle
+                .get<String>(ITEM_SNACKBAR_MESSAGE_KEY)
+            ItemDetailScreen(
+                viewModel = viewModel,
+                onNavigateBack = { navController.popBackStack() },
+                onEditClick = { itemId ->
+                    navController.navigate(AddEditItemRoute(itemId = itemId))
+                },
+                onNavigateToLocation = { locationId ->
+                    navController.navigate(LocationDetailRoute(locationId))
+                },
+                onItemDeleted = { deletedName ->
+                    navController.previousBackStackEntry
+                        ?.savedStateHandle
+                        ?.set(DELETED_ITEM_NAME_KEY, deletedName)
+                    navController.popBackStack()
+                },
+                externalSnackbarMessage = itemSnackbarMessage,
+                onExternalSnackbarShown = {
+                    backStackEntry.savedStateHandle.remove<String>(ITEM_SNACKBAR_MESSAGE_KEY)
                 }
             )
         }
@@ -152,6 +228,9 @@ private fun MainTabScaffold(
     val deletedLocationName = navBackStackEntry
         ?.savedStateHandle
         ?.get<String>(DELETED_LOCATION_NAME_KEY)
+    val deletedItemName = navBackStackEntry
+        ?.savedStateHandle
+        ?.get<String>(DELETED_ITEM_NAME_KEY)
 
     LaunchedEffect(deletedLocationName) {
         if (!deletedLocationName.isNullOrBlank()) {
@@ -162,7 +241,15 @@ private fun MainTabScaffold(
         }
     }
 
-    val addItemPendingMessage = stringResource(R.string.shell_add_item_pending)
+    LaunchedEffect(deletedItemName) {
+        if (!deletedItemName.isNullOrBlank()) {
+            navBackStackEntry?.savedStateHandle?.remove<String>(DELETED_ITEM_NAME_KEY)
+            snackbarHostState.showSnackbar(
+                context.getString(R.string.item_detail_deleted_snackbar, deletedItemName)
+            )
+        }
+    }
+
     val scanQrPendingMessage = stringResource(R.string.shell_scan_qr_pending)
 
     Scaffold(
@@ -236,9 +323,7 @@ private fun MainTabScaffold(
             onDismissRequest = { showQuickActions = false },
             onAddItemClick = {
                 showQuickActions = false
-                coroutineScope.launch {
-                    snackbarHostState.showSnackbar(addItemPendingMessage)
-                }
+                navController.navigate(AddEditItemRoute())
             },
             onScanQrClick = {
                 showQuickActions = false

@@ -12,8 +12,10 @@ import neyustira.housave.data.repository.ItemRepositoryImpl
 import neyustira.housave.data.repository.LocationRepositoryImpl
 import neyustira.housave.data.repository.PreferencesRepositoryImpl
 import neyustira.housave.data.repository.ReminderRepositoryImpl
+import neyustira.housave.data.scheduler.NoOpExpiryReminderScheduler
 import neyustira.housave.domain.repository.BackupLogRepository
 import neyustira.housave.domain.repository.CategoryRepository
+import neyustira.housave.domain.repository.ExpiryReminderScheduler
 import neyustira.housave.domain.repository.HistoryRepository
 import neyustira.housave.domain.repository.ItemRepository
 import neyustira.housave.domain.repository.LocationRepository
@@ -73,4 +75,10 @@ abstract class RepositoryModule {
     abstract fun bindMediaStorage(
         impl: LocalFileManager
     ): MediaStorage
+
+    @Binds
+    @Singleton
+    abstract fun bindExpiryReminderScheduler(
+        impl: NoOpExpiryReminderScheduler
+    ): ExpiryReminderScheduler
 }

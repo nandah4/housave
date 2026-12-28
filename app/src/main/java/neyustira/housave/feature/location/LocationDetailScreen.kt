@@ -151,7 +151,6 @@ fun LocationDetailScreen(
             if (onItemClick != null) {
                 onItemClick(itemId)
             } else {
-                // TODO(D4.5): Navigate to ItemDetailRoute once implemented on Day 4.
                 coroutineScope.launch { snackbarHostState.showSnackbar(itemPendingMessage) }
             }
         },
