@@ -34,4 +34,9 @@ object HousaveDimens {
     val StateIconBoxSize = 56.dp
     val SheetActionIconBoxSize = 44.dp
     val ThumbnailSize = 56.dp
+    val OnboardingLogoSize = 96.dp
+    val OnboardingFeatureIconBoxSize = 44.dp
+    val PagerDotSize = 8.dp
+    val PagerDotActiveWidth = 24.dp
+    val SplashLogoSize = 88.dp
 }

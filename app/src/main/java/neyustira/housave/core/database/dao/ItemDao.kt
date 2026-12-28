@@ -1,0 +1,188 @@
+package neyustira.housave.core.database.dao
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import kotlinx.coroutines.flow.Flow
+import neyustira.housave.core.database.entity.ItemEntity
+import neyustira.housave.core.database.model.ItemWithDetailsTuple
+
+private const val ITEM_WITH_DETAILS_SELECT = """
+    SELECT
+        i.*,
+        l.name AS location_name,
+        l.full_path_name AS location_full_path,
+        l.path_ids AS location_path_ids,
+        l.color_hex AS location_color_hex,
+        l.icon_name AS location_icon_name,
+        c.name AS category_name,
+        c.icon_name AS category_icon_name,
+        c.color_hex AS category_color_hex
+    FROM items i
+    INNER JOIN locations l ON i.location_id = l.id
+    LEFT JOIN categories c ON i.category_id = c.id AND c.deleted_at IS NULL
+"""
+
+@Dao
+interface ItemDao {
+
+    @Query(
+        """
+        $ITEM_WITH_DETAILS_SELECT
+        WHERE i.deleted_at IS NULL AND l.deleted_at IS NULL
+        ORDER BY i.updated_at DESC
+        """
+    )
+    fun observeAllWithDetails(): Flow<List<ItemWithDetailsTuple>>
+
+    @Query(
+        """
+        $ITEM_WITH_DETAILS_SELECT
+        WHERE i.deleted_at IS NULL AND l.deleted_at IS NULL AND i.is_pinned = 1
+        ORDER BY i.pinned_at DESC, i.updated_at DESC
+        """
+    )
+    fun observePinned(): Flow<List<ItemWithDetailsTuple>>
+
+    @Query(
+        """
+        $ITEM_WITH_DETAILS_SELECT
+        WHERE i.deleted_at IS NULL AND l.deleted_at IS NULL AND i.location_id = :locationId
+        ORDER BY i.name ASC
+        """
+    )
+    fun observeByLocation(locationId: String): Flow<List<ItemWithDetailsTuple>>
+
+    @Query(
+        """
+        $ITEM_WITH_DETAILS_SELECT
+        WHERE i.deleted_at IS NULL AND l.deleted_at IS NULL
+          AND (l.path_ids = :pathPrefix OR l.path_ids LIKE :childPrefixPattern)
+        ORDER BY i.name ASC
+        """
+    )
+    fun observeByPathPrefix(
+        pathPrefix: String,
+        childPrefixPattern: String
+    ): Flow<List<ItemWithDetailsTuple>>
+
+    @Query(
+        """
+        $ITEM_WITH_DETAILS_SELECT
+        WHERE i.id = :id AND i.deleted_at IS NULL AND l.deleted_at IS NULL
+        LIMIT 1
+        """
+    )
+    fun observeWithDetailsById(id: String): Flow<ItemWithDetailsTuple?>
+
+    @Query(
+        """
+        $ITEM_WITH_DETAILS_SELECT
+        WHERE i.id = :id AND i.deleted_at IS NULL AND l.deleted_at IS NULL
+        LIMIT 1
+        """
+    )
+    suspend fun getWithDetailsById(id: String): ItemWithDetailsTuple?
+
+    @Query(
+        """
+        $ITEM_WITH_DETAILS_SELECT
+        WHERE i.id IN (:ids) AND i.deleted_at IS NULL AND l.deleted_at IS NULL
+        ORDER BY i.updated_at DESC
+        """
+    )
+    suspend fun getWithDetailsByIds(ids: List<String>): List<ItemWithDetailsTuple>
+
+    @Query(
+        """
+        $ITEM_WITH_DETAILS_SELECT
+        WHERE i.deleted_at IS NULL AND l.deleted_at IS NULL
+        """
+    )
+    suspend fun getAllWithDetailsOnce(): List<ItemWithDetailsTuple>
+
+    @Query(
+        """
+        $ITEM_WITH_DETAILS_SELECT
+        WHERE i.deleted_at IS NULL AND l.deleted_at IS NULL
+          AND i.is_consumable = 1
+          AND (i.quantity <= 0 OR (i.min_quantity IS NOT NULL AND i.quantity <= i.min_quantity))
+        ORDER BY i.quantity ASC, i.name ASC
+        """
+    )
+    fun observeLowStock(): Flow<List<ItemWithDetailsTuple>>
+
+    @Query(
+        """
+        $ITEM_WITH_DETAILS_SELECT
+        WHERE i.deleted_at IS NULL AND l.deleted_at IS NULL
+          AND i.expiry_date IS NOT NULL
+          AND i.expiry_date <= :untilEpochMs
+        ORDER BY i.expiry_date ASC
+        """
+    )
+    fun observeExpiring(untilEpochMs: Long): Flow<List<ItemWithDetailsTuple>>
+
+    @Query("SELECT * FROM items WHERE id = :id AND deleted_at IS NULL LIMIT 1")
+    suspend fun getById(id: String): ItemEntity?
+
+    @Query("SELECT * FROM items WHERE qr_code = :qrCode AND deleted_at IS NULL LIMIT 1")
+    suspend fun getByQrCode(qrCode: String): ItemEntity?
+
+    @Query("SELECT * FROM items WHERE external_barcode = :barcode AND deleted_at IS NULL LIMIT 1")
+    suspend fun getByExternalBarcode(barcode: String): ItemEntity?
+
+    @Query("SELECT COUNT(*) FROM items WHERE deleted_at IS NULL")
+    suspend fun countActiveItems(): Int
+
+    @Query(
+        """
+        SELECT COUNT(*) FROM items i
+        INNER JOIN locations l ON i.location_id = l.id
+        WHERE i.deleted_at IS NULL AND l.deleted_at IS NULL
+          AND (l.path_ids = :pathPrefix OR l.path_ids LIKE :childPrefixPattern)
+        """
+    )
+    suspend fun countItemsInLocationTree(
+        pathPrefix: String,
+        childPrefixPattern: String
+    ): Int
+
+    @Query(
+        """
+        SELECT i.id FROM items i
+        INNER JOIN locations l ON i.location_id = l.id
+        WHERE i.deleted_at IS NULL
+          AND (l.path_ids = :pathPrefix OR l.path_ids LIKE :childPrefixPattern)
+        """
+    )
+    suspend fun getItemIdsInLocationTree(
+        pathPrefix: String,
+        childPrefixPattern: String
+    ): List<String>
+
+    @Query("SELECT id FROM items WHERE category_id = :categoryId AND deleted_at IS NULL")
+    suspend fun getItemIdsByCategory(categoryId: String): List<String>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(item: ItemEntity)
+
+    @Query("UPDATE items SET quantity = :quantity, updated_at = :updatedAt WHERE id = :itemId")
+    suspend fun updateStock(itemId: String, quantity: Int, updatedAt: Long)
+
+    @Query(
+        """
+        UPDATE items
+        SET is_pinned = :isPinned, pinned_at = :pinnedAt, updated_at = :updatedAt
+        WHERE id = :itemId
+        """
+    )
+    suspend fun updatePinState(itemId: String, isPinned: Boolean, pinnedAt: Long?, updatedAt: Long)
+
+    @Query("UPDATE items SET deleted_at = :deletedAt, updated_at = :deletedAt WHERE id = :id")
+    suspend fun softDelete(id: String, deletedAt: Long)
+
+    @Query("DELETE FROM items WHERE id = :id")
+    suspend fun hardDeleteById(id: String)
+}

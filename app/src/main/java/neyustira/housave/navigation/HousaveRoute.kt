@@ -1,0 +1,22 @@
+package neyustira.housave.navigation
+
+import kotlinx.serialization.Serializable
+
+/**
+ * Type-safe navigation routes for Housave. Additional feature routes (location detail,
+ * add/edit item, item detail, QR scanner, restock) land on Days 3 through 7.
+ */
+@Serializable
+data object SplashRoute
+
+@Serializable
+data object OnboardingRoute
+
+@Serializable
+data object PersonalizeRoomRoute
+
+@Serializable
+data object HomeRoute
+
+@Serializable
+data object ProfileRoute

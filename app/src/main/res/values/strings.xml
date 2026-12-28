@@ -18,7 +18,7 @@
     <string name="quick_action_scan_qr_title">Scan QR</string>
     <string name="quick_action_scan_qr_desc">Open a container label to view its contents</string>
 
-    <!-- Shell Placeholders (Day 1) -->
+    <!-- Shell Placeholders (Day 1 to Day 2) -->
     <string name="shell_home_empty_title">No items logged yet</string>
     <string name="shell_home_empty_desc">Tap the plus button below to log your first item or scan a container QR label.</string>
     <string name="shell_home_empty_action">Quick Add</string>
@@ -26,4 +26,37 @@
     <string name="shell_profile_empty_desc">Category management, expiry reminder defaults, and local ZIP backup will be connected here.</string>
     <string name="shell_add_item_pending">Add Item is coming soon.</string>
     <string name="shell_scan_qr_pending">QR Scanner is coming soon.</string>
+
+    <!-- Splash & Onboarding -->
+    <string name="splash_checking_setup">Loading your home...</string>
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_continue">Continue</string>
+    <string name="onboarding_choose_rooms">Choose Your Rooms</string>
+    <string name="onboarding_slide1_title">Remember the exact drawer, not just the room</string>
+    <string name="onboarding_slide1_body">Log important documents, keys, and household supplies with a quick photo and their exact spot. Stored privately on your phone.</string>
+    <string name="onboarding_slide2_title">Organized down to the box inside the closet</string>
+    <string name="onboarding_slide2_body">Group rooms, shelves, and storage boxes in one place, print QR labels for containers, and export a local ZIP backup anytime.</string>
+    <string name="onboarding_feature_offline_title">Works completely offline</string>
+    <string name="onboarding_feature_offline_desc">No account required. Your photos and inventory stay on your device.</string>
+    <string name="onboarding_feature_hierarchy_title">Multi-level locations</string>
+    <string name="onboarding_feature_hierarchy_desc">Nest rooms, furniture, drawers, and labeled boxes as deep as you need.</string>
+    <string name="onboarding_feature_backup_title">Local ZIP backup</string>
+    <string name="onboarding_feature_backup_desc">Export your database and photos to one portable archive when switching phones.</string>
+    <string name="cd_onboarding_logo">Housave logo</string>
+    <string name="cd_onboarding_page_indicator">Page %1$d of %2$d</string>
+
+    <!-- Personalize Rooms -->
+    <string name="personalize_title">Pick your starting rooms</string>
+    <string name="personalize_subtitle">Select the spaces you use most. You can add, rename, or nest containers inside them anytime.</string>
+    <string name="personalize_selected_count">%1$d selected</string>
+    <string name="personalize_finish">Finish Setup</string>
+    <string name="personalize_skip_for_now">Skip for Now</string>
+    <string name="personalize_error_generic">Could not save your rooms. Please try again.</string>
+    <string name="personalize_preset_bedroom">Bedroom</string>
+    <string name="personalize_preset_living_room">Living Room</string>
+    <string name="personalize_preset_kitchen">Kitchen</string>
+    <string name="personalize_preset_bathroom">Bathroom</string>
+    <string name="personalize_preset_daily_bag">Daily Bag</string>
+    <string name="personalize_preset_home_office">Home Office</string>
+    <string name="personalize_preset_storage">Storage</string>
 </resources>
