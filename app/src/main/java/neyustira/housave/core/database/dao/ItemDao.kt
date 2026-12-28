@@ -1,9 +1,8 @@
 package neyustira.housave.core.database.dao
 
 import androidx.room.Dao
-import androidx.room.Insert
-import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 import neyustira.housave.core.database.entity.ItemEntity
 import neyustira.housave.core.database.model.ItemWithDetailsTuple
@@ -58,7 +57,7 @@ interface ItemDao {
         """
         $ITEM_WITH_DETAILS_SELECT
         WHERE i.deleted_at IS NULL AND l.deleted_at IS NULL
-          AND (l.path_ids = :pathPrefix OR l.path_ids LIKE :childPrefixPattern)
+          AND (l.path_ids = :pathPrefix OR l.path_ids LIKE :childPrefixPattern ESCAPE '\')
         ORDER BY i.name ASC
         """
     )
@@ -141,7 +140,7 @@ interface ItemDao {
         SELECT COUNT(*) FROM items i
         INNER JOIN locations l ON i.location_id = l.id
         WHERE i.deleted_at IS NULL AND l.deleted_at IS NULL
-          AND (l.path_ids = :pathPrefix OR l.path_ids LIKE :childPrefixPattern)
+          AND (l.path_ids = :pathPrefix OR l.path_ids LIKE :childPrefixPattern ESCAPE '\')
         """
     )
     suspend fun countItemsInLocationTree(
@@ -154,7 +153,7 @@ interface ItemDao {
         SELECT i.id FROM items i
         INNER JOIN locations l ON i.location_id = l.id
         WHERE i.deleted_at IS NULL
-          AND (l.path_ids = :pathPrefix OR l.path_ids LIKE :childPrefixPattern)
+          AND (l.path_ids = :pathPrefix OR l.path_ids LIKE :childPrefixPattern ESCAPE '\')
         """
     )
     suspend fun getItemIdsInLocationTree(
@@ -162,10 +161,26 @@ interface ItemDao {
         childPrefixPattern: String
     ): List<String>
 
+    @Query(
+        """
+        SELECT i.cover_photo_path FROM items i
+        INNER JOIN locations l ON i.location_id = l.id
+        WHERE i.cover_photo_path IS NOT NULL
+          AND i.cover_photo_path != ''
+          AND (l.path_ids = :pathPrefix OR l.path_ids LIKE :childPrefixPattern ESCAPE '\')
+        """
+    )
+    suspend fun getCoverPhotoPathsInLocationTree(
+        pathPrefix: String,
+        childPrefixPattern: String
+    ): List<String>
+
     @Query("SELECT id FROM items WHERE category_id = :categoryId AND deleted_at IS NULL")
     suspend fun getItemIdsByCategory(categoryId: String): List<String>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    // Use @Upsert instead of REPLACE so SQLite updates in place without cascading
+    // deletes onto item_photos, item_location_histories, and item_reminders.
+    @Upsert
     suspend fun upsert(item: ItemEntity)
 
     @Query("UPDATE items SET quantity = :quantity, updated_at = :updatedAt WHERE id = :itemId")

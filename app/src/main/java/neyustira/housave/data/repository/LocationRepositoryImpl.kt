@@ -7,6 +7,7 @@ import kotlinx.coroutines.withContext
 import neyustira.housave.core.common.DispatcherProvider
 import neyustira.housave.core.database.dao.ItemDao
 import neyustira.housave.core.database.dao.LocationDao
+import neyustira.housave.core.database.dao.SqlLikeUtils
 import neyustira.housave.data.mapper.toDomain
 import neyustira.housave.data.mapper.toEntity
 import neyustira.housave.domain.model.Location
@@ -53,15 +54,26 @@ class LocationRepositoryImpl @Inject constructor(
 
     override suspend fun getDescendantsByPathPrefix(pathPrefix: String): List<Location> =
         withContext(dispatchers.io) {
-            locationDao.getDescendantsByPathPrefix(pathPrefix, "$pathPrefix/%")
-                .map { it.toDomain() }
+            locationDao.getDescendantsByPathPrefix(
+                pathPrefix = pathPrefix,
+                childPrefixPattern = SqlLikeUtils.childPathLikePattern(pathPrefix)
+            ).map { it.toDomain() }
+        }
+
+    override suspend fun getLocationPhotoPathsInTree(pathPrefix: String): List<String> =
+        withContext(dispatchers.io) {
+            locationDao.getLocationPhotoPathsInTree(
+                pathPrefix = pathPrefix,
+                childPrefixPattern = SqlLikeUtils.childPathLikePattern(pathPrefix)
+            )
         }
 
     override suspend fun searchLocations(query: String): List<Location> =
         withContext(dispatchers.io) {
             val trimmed = query.trim()
             if (trimmed.isEmpty()) return@withContext emptyList()
-            locationDao.searchLocations("%$trimmed%").map { it.toDomain() }
+            locationDao.searchLocations(SqlLikeUtils.containsLikePattern(trimmed))
+                .map { it.toDomain() }
         }
 
     override suspend fun upsertLocation(location: Location) {
@@ -69,7 +81,7 @@ class LocationRepositoryImpl @Inject constructor(
             locationDao.upsert(location.toEntity())
             val affectedItemIds = itemDao.getItemIdsInLocationTree(
                 pathPrefix = location.pathIds,
-                childPrefixPattern = "${location.pathIds}/%"
+                childPrefixPattern = SqlLikeUtils.childPathLikePattern(location.pathIds)
             )
             ftsSyncHelper.syncItems(affectedItemIds)
         }
@@ -79,10 +91,14 @@ class LocationRepositoryImpl @Inject constructor(
         if (locations.isEmpty()) return
         withContext(dispatchers.io) {
             locationDao.upsertAll(locations.map { it.toEntity() })
-            val affectedItemIds = locations.flatMap { loc ->
+            // Query affected items only for subtree roots in this batch to avoid
+            // scanning nested descendants repeatedly.
+            val batchIds = locations.mapTo(mutableSetOf()) { it.id }
+            val subtreeRoots = locations.filter { it.parentId == null || it.parentId !in batchIds }
+            val affectedItemIds = subtreeRoots.flatMap { loc ->
                 itemDao.getItemIdsInLocationTree(
                     pathPrefix = loc.pathIds,
-                    childPrefixPattern = "${loc.pathIds}/%"
+                    childPrefixPattern = SqlLikeUtils.childPathLikePattern(loc.pathIds)
                 )
             }
             ftsSyncHelper.syncItems(affectedItemIds)
@@ -97,11 +113,21 @@ class LocationRepositoryImpl @Inject constructor(
         locationDao.countChildren(parentId)
     }
 
+    override suspend fun countDescendantsByPathPrefix(pathPrefix: String): Int =
+        withContext(dispatchers.io) {
+            locationDao.countDescendantsByPathPrefix(
+                childPrefixPattern = SqlLikeUtils.childPathLikePattern(pathPrefix)
+            )
+        }
+
     override suspend fun hardDeleteLocation(id: String) {
         withContext(dispatchers.io) {
             val existing = locationDao.getById(id)
             val affectedItemIds = if (existing != null) {
-                itemDao.getItemIdsInLocationTree(existing.pathIds, "${existing.pathIds}/%")
+                itemDao.getItemIdsInLocationTree(
+                    pathPrefix = existing.pathIds,
+                    childPrefixPattern = SqlLikeUtils.childPathLikePattern(existing.pathIds)
+                )
             } else {
                 emptyList()
             }
@@ -112,8 +138,9 @@ class LocationRepositoryImpl @Inject constructor(
 
     override suspend fun hardDeleteByPathPrefix(pathPrefix: String) {
         withContext(dispatchers.io) {
-            val affectedItemIds = itemDao.getItemIdsInLocationTree(pathPrefix, "$pathPrefix/%")
-            locationDao.hardDeleteByPathPrefix(pathPrefix, "$pathPrefix/%")
+            val pattern = SqlLikeUtils.childPathLikePattern(pathPrefix)
+            val affectedItemIds = itemDao.getItemIdsInLocationTree(pathPrefix, pattern)
+            locationDao.hardDeleteByPathPrefix(pathPrefix, pattern)
             ftsSyncHelper.removeItems(affectedItemIds)
         }
     }

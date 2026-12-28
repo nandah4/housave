@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 import neyustira.housave.core.database.entity.CategoryEntity
 
@@ -19,7 +20,8 @@ interface CategoryDao {
     @Query("SELECT * FROM categories WHERE LOWER(name) = LOWER(:name) AND deleted_at IS NULL LIMIT 1")
     suspend fun getByName(name: String): CategoryEntity?
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    // Use @Upsert instead of REPLACE so renaming a category never fires ON DELETE SET NULL on items.
+    @Upsert
     suspend fun upsert(category: CategoryEntity)
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)

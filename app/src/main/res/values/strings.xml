@@ -59,4 +59,107 @@
     <string name="personalize_preset_daily_bag">Daily Bag</string>
     <string name="personalize_preset_home_office">Home Office</string>
     <string name="personalize_preset_storage">Storage</string>
+
+    <!-- Location Types -->
+    <string name="location_type_room">Room</string>
+    <string name="location_type_furniture">Furniture</string>
+    <string name="location_type_container">Container</string>
+    <string name="location_type_spot">Spot</string>
+
+    <!-- Location Picker Bottom Sheet -->
+    <string name="location_picker_title">Choose Location</string>
+    <string name="location_picker_parent_title">Choose Parent Location</string>
+    <string name="location_picker_search_label">Search locations</string>
+    <string name="location_picker_search_placeholder">Room, shelf, drawer, or path</string>
+    <string name="location_picker_all_rooms">All Rooms</string>
+    <string name="location_picker_root_option">No parent (top-level room)</string>
+    <string name="location_picker_select_current">Select "%1$s"</string>
+    <string name="location_picker_add_new">Add New Location</string>
+    <string name="location_picker_scan_qr">Scan QR</string>
+    <string name="location_picker_empty_title">No locations here yet</string>
+    <string name="location_picker_empty_desc">Add a room or container below to organize your items.</string>
+    <string name="location_picker_empty_search_title">No matching locations</string>
+    <string name="location_picker_empty_search_desc">Try a different keyword or add a new location.</string>
+    <string name="location_picker_loading">Loading locations...</string>
+    <string name="location_picker_error_title">Could not load locations</string>
+    <string name="location_picker_error_desc">Reading your saved locations failed. Try again.</string>
+    <string name="location_picker_retry">Try Again</string>
+    <string name="location_picker_blocked_subtree">Cannot move into itself</string>
+    <string name="cd_clear_search">Clear search</string>
+    <string name="cd_open_sublocations">Open sub-locations in %1$s</string>
+
+    <!-- Add / Edit Location Modal -->
+    <string name="location_modal_add_title">New Location</string>
+    <string name="location_modal_edit_title">Edit Location</string>
+    <string name="location_modal_name_label">Location name</string>
+    <string name="location_modal_name_placeholder">e.g. Top Drawer, Bedroom, Blue Box</string>
+    <string name="location_modal_parent_label">Parent location</string>
+    <string name="location_modal_parent_root">None (Top-level room)</string>
+    <string name="location_modal_parent_change">Change</string>
+    <string name="location_modal_type_label">Type</string>
+    <string name="location_modal_icon_label">Icon</string>
+    <string name="location_modal_color_label">Accent color</string>
+    <string name="location_modal_photo_label">Cover photo (optional)</string>
+    <string name="location_modal_photo_add">Add Cover Photo</string>
+    <string name="location_modal_photo_change">Change Photo</string>
+    <string name="location_modal_photo_remove">Remove</string>
+    <string name="location_modal_photo_processing">Optimizing photo...</string>
+    <string name="location_modal_photo_error">Could not process that image. Please try another photo.</string>
+    <string name="location_modal_notes_label">Notes (optional)</string>
+    <string name="location_modal_notes_placeholder">Add quick tips about what belongs here</string>
+    <string name="location_modal_save_create">Create Location</string>
+    <string name="location_modal_save_update">Save Changes</string>
+    <string name="location_modal_error_blank_name">Enter a location name before saving.</string>
+    <string name="location_modal_error_circular_move">Cannot move a location into itself or one of its sub-locations.</string>
+    <string name="location_modal_error_save_generic">Could not save this location. Please try again.</string>
+    <string name="cd_selected_color">Selected color</string>
+    <string name="cd_location_color_option">Color swatch %1$s</string>
+    <string name="cd_location_cover_preview">Location cover photo preview</string>
+
+    <!-- Location Detail Screen -->
+    <string name="location_detail_tab_sublocations">Sub-Locations</string>
+    <string name="location_detail_tab_stuffs">Stuffs</string>
+    <string name="location_detail_loading">Loading location...</string>
+    <string name="location_detail_not_found_title">Location not found</string>
+    <string name="location_detail_not_found_desc">This location may have been deleted.</string>
+    <string name="location_detail_back_home">Go Back</string>
+    <string name="location_detail_error_title">Could not load location</string>
+    <string name="location_detail_error_desc">Something went wrong while reading local storage.</string>
+    <string name="location_detail_menu_add_sub">Add Sub-Location</string>
+    <string name="location_detail_menu_edit">Edit Location</string>
+    <string name="location_detail_menu_delete">Delete Location</string>
+    <string name="location_detail_empty_sub_title">No sub-locations yet</string>
+    <string name="location_detail_empty_sub_desc">Break this space down into drawers, shelves, or storage boxes.</string>
+    <string name="location_detail_empty_items_title">No items in this location</string>
+    <string name="location_detail_empty_items_desc">Items placed here or inside its sub-locations will appear in this list.</string>
+    <string name="location_detail_sub_count_zero">No sub-locations</string>
+    <string name="location_detail_item_count_zero">No items</string>
+    <string name="location_detail_qr_pending">QR label preview is coming soon.</string>
+    <string name="location_detail_item_pending">Item details are coming soon.</string>
+    <string name="location_detail_notes_label">Notes</string>
+    <string name="location_detail_created_snackbar">Location "%1$s" created.</string>
+    <string name="location_detail_updated_snackbar">Location "%1$s" updated.</string>
+    <string name="location_detail_deleted_snackbar">Deleted "%1$s".</string>
+    <string name="cd_location_qr_action">Show QR label</string>
+    <string name="cd_location_more_actions">More location actions</string>
+    <string name="cd_location_cover_banner">Cover photo for %1$s</string>
+    <string name="cd_item_thumbnail">Photo of %1$s</string>
+
+    <plurals name="location_sub_count">
+        <item quantity="one">%1$d sub-location</item>
+        <item quantity="other">%1$d sub-locations</item>
+    </plurals>
+    <plurals name="location_item_count">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
+
+    <!-- Cascade Delete Confirmation Dialog -->
+    <string name="location_delete_title">Delete "%1$s"?</string>
+    <string name="location_delete_loading">Checking nested sub-locations and items...</string>
+    <string name="location_delete_body_counts">This permanently deletes %1$s and %2$s, including their history, reminders, and photos.</string>
+    <string name="location_delete_body_empty">This permanently removes this location and its cover photo. This action cannot be undone.</string>
+    <string name="location_delete_confirm">Delete Permanently</string>
+    <string name="location_delete_cancel">Cancel</string>
+    <string name="location_delete_error">Could not delete this location. Please try again.</string>
 </resources>

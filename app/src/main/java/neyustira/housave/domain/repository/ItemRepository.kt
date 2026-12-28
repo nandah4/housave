@@ -19,6 +19,7 @@ interface ItemRepository {
     suspend fun getItemByExternalBarcode(barcode: String): Item?
     suspend fun getPhotosForItem(itemId: String): List<ItemPhoto>
     suspend fun getAllPhotoPathsForLocationTree(pathPrefix: String): List<String>
+    suspend fun getCoverPhotoPathsForLocationTree(pathPrefix: String): List<String>
     suspend fun searchItems(query: String): List<ItemWithDetails>
     suspend fun countActiveItems(): Int
     suspend fun countItemsInLocationTree(pathPrefix: String): Int

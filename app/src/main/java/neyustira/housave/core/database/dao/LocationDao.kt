@@ -1,9 +1,8 @@
 package neyustira.housave.core.database.dao
 
 import androidx.room.Dao
-import androidx.room.Insert
-import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 import neyustira.housave.core.database.entity.LocationEntity
 
@@ -31,7 +30,7 @@ interface LocationDao {
     @Query(
         """
         SELECT * FROM locations
-        WHERE (path_ids = :pathPrefix OR path_ids LIKE :childPrefixPattern)
+        WHERE (path_ids = :pathPrefix OR path_ids LIKE :childPrefixPattern ESCAPE '\')
           AND deleted_at IS NULL
         ORDER BY depth ASC, full_path_name ASC
         """
@@ -43,18 +42,33 @@ interface LocationDao {
 
     @Query(
         """
+        SELECT photo_path FROM locations
+        WHERE photo_path IS NOT NULL
+          AND photo_path != ''
+          AND (path_ids = :pathPrefix OR path_ids LIKE :childPrefixPattern ESCAPE '\')
+        """
+    )
+    suspend fun getLocationPhotoPathsInTree(
+        pathPrefix: String,
+        childPrefixPattern: String
+    ): List<String>
+
+    @Query(
+        """
         SELECT * FROM locations
         WHERE deleted_at IS NULL
-          AND (name LIKE :pattern OR full_path_name LIKE :pattern)
+          AND (name LIKE :pattern ESCAPE '\' OR full_path_name LIKE :pattern ESCAPE '\')
         ORDER BY depth ASC, full_path_name ASC
         """
     )
     suspend fun searchLocations(pattern: String): List<LocationEntity>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    // Use @Upsert instead of REPLACE so SQLite updates in place without firing
+    // ON DELETE CASCADE on child locations and items.
+    @Upsert
     suspend fun upsert(location: LocationEntity)
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsertAll(locations: List<LocationEntity>)
 
     @Query("SELECT COUNT(*) FROM locations WHERE deleted_at IS NULL")
@@ -63,10 +77,13 @@ interface LocationDao {
     @Query("SELECT COUNT(*) FROM locations WHERE parent_id = :parentId AND deleted_at IS NULL")
     suspend fun countChildren(parentId: String): Int
 
+    @Query("SELECT COUNT(*) FROM locations WHERE path_ids LIKE :childPrefixPattern ESCAPE '\\' AND deleted_at IS NULL")
+    suspend fun countDescendantsByPathPrefix(childPrefixPattern: String): Int
+
     @Query("DELETE FROM locations WHERE id = :id")
     suspend fun hardDeleteById(id: String)
 
-    @Query("DELETE FROM locations WHERE path_ids = :pathPrefix OR path_ids LIKE :childPrefixPattern")
+    @Query("DELETE FROM locations WHERE path_ids = :pathPrefix OR path_ids LIKE :childPrefixPattern ESCAPE '\\'")
     suspend fun hardDeleteByPathPrefix(
         pathPrefix: String,
         childPrefixPattern: String

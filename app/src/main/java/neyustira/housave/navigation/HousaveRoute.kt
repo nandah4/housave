@@ -20,3 +20,6 @@ data object HomeRoute
 
 @Serializable
 data object ProfileRoute
+
+@Serializable
+data class LocationDetailRoute(val locationId: String)

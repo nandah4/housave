@@ -21,7 +21,7 @@ interface ItemPhotoDao {
         SELECT p.file_path FROM item_photos p
         INNER JOIN items i ON p.item_id = i.id
         INNER JOIN locations l ON i.location_id = l.id
-        WHERE l.path_ids = :pathPrefix OR l.path_ids LIKE :childPrefixPattern
+        WHERE l.path_ids = :pathPrefix OR l.path_ids LIKE :childPrefixPattern ESCAPE '\'
         """
     )
     suspend fun getPhotoPathsForLocationTree(

@@ -8,6 +8,7 @@ import neyustira.housave.core.common.DispatcherProvider
 import neyustira.housave.core.database.dao.ItemDao
 import neyustira.housave.core.database.dao.ItemFtsDao
 import neyustira.housave.core.database.dao.ItemPhotoDao
+import neyustira.housave.core.database.dao.SqlLikeUtils
 import neyustira.housave.data.mapper.toDomain
 import neyustira.housave.data.mapper.toEntity
 import neyustira.housave.domain.model.Item
@@ -42,7 +43,10 @@ class ItemRepositoryImpl @Inject constructor(
             .flowOn(dispatchers.io)
 
     override fun observeItemsByPathPrefix(pathPrefix: String): Flow<List<ItemWithDetails>> =
-        itemDao.observeByPathPrefix(pathPrefix, "$pathPrefix/%")
+        itemDao.observeByPathPrefix(
+            pathPrefix = pathPrefix,
+            childPrefixPattern = SqlLikeUtils.childPathLikePattern(pathPrefix)
+        )
             .map { rows -> rows.map { it.toDomain() } }
             .flowOn(dispatchers.io)
 
@@ -86,7 +90,18 @@ class ItemRepositoryImpl @Inject constructor(
 
     override suspend fun getAllPhotoPathsForLocationTree(pathPrefix: String): List<String> =
         withContext(dispatchers.io) {
-            itemPhotoDao.getPhotoPathsForLocationTree(pathPrefix, "$pathPrefix/%")
+            itemPhotoDao.getPhotoPathsForLocationTree(
+                pathPrefix = pathPrefix,
+                childPrefixPattern = SqlLikeUtils.childPathLikePattern(pathPrefix)
+            )
+        }
+
+    override suspend fun getCoverPhotoPathsForLocationTree(pathPrefix: String): List<String> =
+        withContext(dispatchers.io) {
+            itemDao.getCoverPhotoPathsInLocationTree(
+                pathPrefix = pathPrefix,
+                childPrefixPattern = SqlLikeUtils.childPathLikePattern(pathPrefix)
+            )
         }
 
     override suspend fun searchItems(query: String): List<ItemWithDetails> =
@@ -95,7 +110,10 @@ class ItemRepositoryImpl @Inject constructor(
             if (matchQuery.isBlank()) return@withContext emptyList()
             val matchedIds = itemFtsDao.searchItemIds(matchQuery).distinct()
             if (matchedIds.isEmpty()) return@withContext emptyList()
-            itemDao.getWithDetailsByIds(matchedIds).map { it.toDomain() }
+            matchedIds.chunked(SQL_BIND_CHUNK_SIZE)
+                .flatMap { chunk -> itemDao.getWithDetailsByIds(chunk) }
+                .sortedByDescending { it.item.updatedAt }
+                .map { it.toDomain() }
         }
 
     override suspend fun countActiveItems(): Int = withContext(dispatchers.io) {
@@ -104,7 +122,10 @@ class ItemRepositoryImpl @Inject constructor(
 
     override suspend fun countItemsInLocationTree(pathPrefix: String): Int =
         withContext(dispatchers.io) {
-            itemDao.countItemsInLocationTree(pathPrefix, "$pathPrefix/%")
+            itemDao.countItemsInLocationTree(
+                pathPrefix = pathPrefix,
+                childPrefixPattern = SqlLikeUtils.childPathLikePattern(pathPrefix)
+            )
         }
 
     override suspend fun upsertItem(item: Item) {
@@ -168,5 +189,9 @@ class ItemRepositoryImpl @Inject constructor(
         withContext(dispatchers.io) {
             ftsSyncHelper.syncItem(itemId)
         }
+    }
+
+    companion object {
+        private const val SQL_BIND_CHUNK_SIZE = 500
     }
 }

@@ -4,10 +4,17 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import neyustira.housave.core.logging.AppLogger
+import neyustira.housave.domain.repository.ItemRepository
 import neyustira.housave.domain.repository.LocationRepository
+import neyustira.housave.domain.repository.MediaStorage
 import neyustira.housave.domain.repository.PreferencesRepository
 import neyustira.housave.domain.repository.TransactionRunner
 import neyustira.housave.domain.usecase.CompleteOnboardingUseCase
+import neyustira.housave.domain.usecase.CreateLocationUseCase
+import neyustira.housave.domain.usecase.DeleteLocationCascadeUseCase
+import neyustira.housave.domain.usecase.GetLocationDeleteSummaryUseCase
+import neyustira.housave.domain.usecase.UpdateLocationUseCase
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -22,5 +29,51 @@ object UseCaseModule {
         locationRepository = locationRepository,
         preferencesRepository = preferencesRepository,
         transactionRunner = transactionRunner
+    )
+
+    @Provides
+    fun provideCreateLocationUseCase(
+        locationRepository: LocationRepository,
+        logger: AppLogger
+    ): CreateLocationUseCase = CreateLocationUseCase(
+        locationRepository = locationRepository,
+        logger = logger
+    )
+
+    @Provides
+    fun provideUpdateLocationUseCase(
+        locationRepository: LocationRepository,
+        mediaStorage: MediaStorage,
+        transactionRunner: TransactionRunner,
+        logger: AppLogger
+    ): UpdateLocationUseCase = UpdateLocationUseCase(
+        locationRepository = locationRepository,
+        mediaStorage = mediaStorage,
+        transactionRunner = transactionRunner,
+        logger = logger
+    )
+
+    @Provides
+    fun provideGetLocationDeleteSummaryUseCase(
+        locationRepository: LocationRepository,
+        itemRepository: ItemRepository
+    ): GetLocationDeleteSummaryUseCase = GetLocationDeleteSummaryUseCase(
+        locationRepository = locationRepository,
+        itemRepository = itemRepository
+    )
+
+    @Provides
+    fun provideDeleteLocationCascadeUseCase(
+        locationRepository: LocationRepository,
+        itemRepository: ItemRepository,
+        mediaStorage: MediaStorage,
+        transactionRunner: TransactionRunner,
+        logger: AppLogger
+    ): DeleteLocationCascadeUseCase = DeleteLocationCascadeUseCase(
+        locationRepository = locationRepository,
+        itemRepository = itemRepository,
+        mediaStorage = mediaStorage,
+        transactionRunner = transactionRunner,
+        logger = logger
     )
 }

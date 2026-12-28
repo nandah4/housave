@@ -11,6 +11,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -19,6 +20,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -34,11 +36,15 @@ import neyustira.housave.core.designsystem.component.HousaveBottomTab
 import neyustira.housave.core.designsystem.component.HousaveEmptyState
 import neyustira.housave.core.designsystem.component.HousaveTopAppBar
 import neyustira.housave.core.designsystem.component.QuickActionBottomSheet
+import neyustira.housave.feature.location.LocationDetailScreen
+import neyustira.housave.feature.location.LocationDetailViewModel
 import neyustira.housave.feature.onboarding.OnboardingScreen
 import neyustira.housave.feature.onboarding.PersonalizeRoomScreen
 import neyustira.housave.feature.onboarding.PersonalizeRoomViewModel
 import neyustira.housave.feature.onboarding.SplashScreen
 import neyustira.housave.feature.onboarding.SplashViewModel
+
+private const val DELETED_LOCATION_NAME_KEY = "deleted_location_name"
 
 @Composable
 fun HousaveNavHost(
@@ -102,6 +108,31 @@ fun HousaveNavHost(
                 selectedTab = HousaveBottomTab.Profile
             )
         }
+
+        composable<LocationDetailRoute> { backStackEntry ->
+            val viewModel: LocationDetailViewModel = hiltViewModel()
+            val context = LocalContext.current
+            val deletedChildName = backStackEntry.savedStateHandle.get<String>(DELETED_LOCATION_NAME_KEY)
+            LocationDetailScreen(
+                viewModel = viewModel,
+                onNavigateBack = { navController.popBackStack() },
+                onLocationClick = { childLocationId ->
+                    navController.navigate(LocationDetailRoute(childLocationId))
+                },
+                onLocationDeleted = { deletedName ->
+                    navController.previousBackStackEntry
+                        ?.savedStateHandle
+                        ?.set(DELETED_LOCATION_NAME_KEY, deletedName)
+                    navController.popBackStack()
+                },
+                externalSnackbarMessage = deletedChildName?.let {
+                    context.getString(R.string.location_detail_deleted_snackbar, it)
+                },
+                onExternalSnackbarShown = {
+                    backStackEntry.savedStateHandle.remove<String>(DELETED_LOCATION_NAME_KEY)
+                }
+            )
+        }
     }
 }
 
@@ -116,6 +147,20 @@ private fun MainTabScaffold(
     var showQuickActions by rememberSaveable { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
+    val context = LocalContext.current
+
+    val deletedLocationName = navBackStackEntry
+        ?.savedStateHandle
+        ?.get<String>(DELETED_LOCATION_NAME_KEY)
+
+    LaunchedEffect(deletedLocationName) {
+        if (!deletedLocationName.isNullOrBlank()) {
+            navBackStackEntry?.savedStateHandle?.remove<String>(DELETED_LOCATION_NAME_KEY)
+            snackbarHostState.showSnackbar(
+                context.getString(R.string.location_detail_deleted_snackbar, deletedLocationName)
+            )
+        }
+    }
 
     val addItemPendingMessage = stringResource(R.string.shell_add_item_pending)
     val scanQrPendingMessage = stringResource(R.string.shell_scan_qr_pending)

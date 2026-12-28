@@ -25,10 +25,13 @@ class ItemFtsSyncHelper @Inject constructor(
     suspend fun syncItems(itemIds: List<String>) {
         if (itemIds.isEmpty()) return
         val distinctIds = itemIds.distinct()
-        itemFtsDao.deleteByItemIds(distinctIds)
-        val rows = itemDao.getWithDetailsByIds(distinctIds).map { it.toFtsEntity() }
-        if (rows.isNotEmpty()) {
-            itemFtsDao.insertAll(rows)
+        // Chunk bound lists to stay well under SQLite's 999 host-parameter limit on large subtrees.
+        distinctIds.chunked(SQL_BIND_CHUNK_SIZE).forEach { chunk ->
+            itemFtsDao.deleteByItemIds(chunk)
+            val rows = itemDao.getWithDetailsByIds(chunk).map { it.toFtsEntity() }
+            if (rows.isNotEmpty()) {
+                itemFtsDao.insertAll(rows)
+            }
         }
     }
 
@@ -38,7 +41,9 @@ class ItemFtsSyncHelper @Inject constructor(
 
     suspend fun removeItems(itemIds: List<String>) {
         if (itemIds.isEmpty()) return
-        itemFtsDao.deleteByItemIds(itemIds.distinct())
+        itemIds.distinct().chunked(SQL_BIND_CHUNK_SIZE).forEach { chunk ->
+            itemFtsDao.deleteByItemIds(chunk)
+        }
     }
 
     suspend fun rebuildAll() {
@@ -68,4 +73,8 @@ class ItemFtsSyncHelper @Inject constructor(
         locationPath = locationFullPath,
         categoryName = categoryName.orEmpty()
     )
+
+    companion object {
+        private const val SQL_BIND_CHUNK_SIZE = 500
+    }
 }
