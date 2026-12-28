@@ -2,6 +2,7 @@ package neyustira.housave.feature.item
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -122,7 +123,9 @@ fun AddEditItemScreen(
     onNavigateBack: () -> Unit,
     onItemSaved: (itemId: String, itemName: String, isEditing: Boolean) -> Unit,
     modifier: Modifier = Modifier,
-    onScanQrClick: (() -> Unit)? = null
+    onScanQrClick: (() -> Unit)? = null,
+    scannedLocationId: String? = null,
+    onScannedLocationConsumed: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -135,6 +138,29 @@ fun AddEditItemScreen(
 
     var pendingCameraPath by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingCaptureTypeName by rememberSaveable { mutableStateOf(PhotoType.ITEM.name) }
+    var pendingSavedId by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingSavedName by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingSavedIsEditing by rememberSaveable { mutableStateOf(false) }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { _ ->
+        val id = pendingSavedId
+        val name = pendingSavedName
+        val isEditing = pendingSavedIsEditing
+        pendingSavedId = null
+        pendingSavedName = null
+        if (id != null && name != null) {
+            onItemSaved(id, name, isEditing)
+        }
+    }
+
+    LaunchedEffect(scannedLocationId) {
+        if (!scannedLocationId.isNullOrBlank()) {
+            viewModel.onAction(AddEditItemAction.LocationSelectedById(scannedLocationId))
+            onScannedLocationConsumed()
+        }
+    }
 
     val galleryLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
@@ -192,7 +218,20 @@ fun AddEditItemScreen(
         viewModel.events.collect { event ->
             when (event) {
                 is AddEditItemUiEvent.ItemSaved -> {
-                    onItemSaved(event.itemId, event.itemName, event.isEditing)
+                    val shouldAskNotifications = uiState.expiryDate != null &&
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                        ContextCompat.checkSelfPermission(
+                            context,
+                            Manifest.permission.POST_NOTIFICATIONS
+                        ) != PackageManager.PERMISSION_GRANTED
+                    if (shouldAskNotifications) {
+                        pendingSavedId = event.itemId
+                        pendingSavedName = event.itemName
+                        pendingSavedIsEditing = event.isEditing
+                        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    } else {
+                        onItemSaved(event.itemId, event.itemName, event.isEditing)
+                    }
                 }
                 AddEditItemUiEvent.NavigateBack -> onNavigateBack()
             }
@@ -253,7 +292,6 @@ fun AddEditItemScreen(
                     viewModel.onAction(AddEditItemAction.DismissLocationPicker)
                     onScanQrClick()
                 } else {
-                    // TODO(D6.3): Launch QrScannerScreen for location selection on Day 6.
                     coroutineScope.launch { snackbarHostState.showSnackbar(scanQrPendingMessage) }
                 }
             }

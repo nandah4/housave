@@ -15,6 +15,7 @@ import neyustira.housave.domain.repository.ItemRepository
 import neyustira.housave.domain.repository.LocationRepository
 import neyustira.housave.domain.repository.MediaStorage
 import neyustira.housave.domain.repository.TransactionRunner
+import neyustira.housave.domain.repository.WidgetRefresher
 import java.util.UUID
 
 data class SaveItemPhotoInput(
@@ -54,7 +55,8 @@ class SaveItemUseCase(
     private val transactionRunner: TransactionRunner,
     private val logger: AppLogger,
     private val idGenerator: () -> String = { UUID.randomUUID().toString() },
-    private val clock: () -> Long = { System.currentTimeMillis() }
+    private val clock: () -> Long = { System.currentTimeMillis() },
+    private val widgetRefresher: WidgetRefresher? = null
 ) {
     suspend operator fun invoke(params: SaveItemParams): AppResult<Item> {
         val cleanName = params.name.trim()
@@ -233,6 +235,7 @@ class SaveItemUseCase(
                     "location=${savedItem.locationId} photoCount=$savedPhotoCount " +
                     "hasExpiry=${savedItem.expiryDate != null}"
             )
+            widgetRefresher?.refreshAll()
             savedItem
         }
 

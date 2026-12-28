@@ -56,7 +56,9 @@ sealed interface RestockAndExpiryAction {
     data class UpdateItemQuantity(val itemId: String, val quantity: Int) : RestockAndExpiryAction
     data class OpenMovePicker(val itemWithDetails: ItemWithDetails) : RestockAndExpiryAction
     data object DismissMovePicker : RestockAndExpiryAction
+    data object PrepareScanMove : RestockAndExpiryAction
     data class MoveItemToLocation(val location: Location) : RestockAndExpiryAction
+    data class MovePendingItemToLocationById(val locationId: String) : RestockAndExpiryAction
     data class UndoMove(val moveResult: MoveItemResult) : RestockAndExpiryAction
 }
 
@@ -68,7 +70,7 @@ sealed interface RestockAndExpiryUiEvent {
 
 @HiltViewModel
 class RestockAndExpiryViewModel @Inject constructor(
-    savedStateHandle: SavedStateHandle,
+    private val savedStateHandle: SavedStateHandle,
     private val itemRepository: ItemRepository,
     private val moveItemUseCase: MoveItemUseCase,
     private val undoMoveItemUseCase: UndoMoveItemUseCase,
@@ -118,7 +120,14 @@ class RestockAndExpiryViewModel @Inject constructor(
             RestockAndExpiryAction.DismissMovePicker -> {
                 _uiState.update { it.copy(moveTargetItem = null) }
             }
+            RestockAndExpiryAction.PrepareScanMove -> {
+                val target = _uiState.value.moveTargetItem ?: return
+                savedStateHandle[KEY_PENDING_SCAN_ITEM_ID] = target.item.id
+                savedStateHandle[KEY_PENDING_SCAN_FROM_LOCATION_ID] = target.item.locationId
+                _uiState.update { it.copy(moveTargetItem = null) }
+            }
             is RestockAndExpiryAction.MoveItemToLocation -> moveItem(action.location)
+            is RestockAndExpiryAction.MovePendingItemToLocationById -> movePendingScanItem(action.locationId)
             is RestockAndExpiryAction.UndoMove -> undoMove(action.moveResult)
         }
     }
@@ -195,8 +204,17 @@ class RestockAndExpiryViewModel @Inject constructor(
     private fun moveItem(targetLocation: Location) {
         val targetItem = _uiState.value.moveTargetItem ?: return
         _uiState.update { it.copy(moveTargetItem = null) }
+        executeMove(targetItem.item.id, targetItem.item.locationId, targetLocation.id)
+    }
 
-        if (targetItem.item.locationId == targetLocation.id) {
+    private fun movePendingScanItem(targetLocationId: String) {
+        val itemId = savedStateHandle.remove<String>(KEY_PENDING_SCAN_ITEM_ID) ?: return
+        val fromLocationId = savedStateHandle.remove<String>(KEY_PENDING_SCAN_FROM_LOCATION_ID) ?: return
+        executeMove(itemId, fromLocationId, targetLocationId)
+    }
+
+    private fun executeMove(itemId: String, currentLocationId: String, targetLocationId: String) {
+        if (currentLocationId == targetLocationId) {
             viewModelScope.launch(dispatchers.main) {
                 _events.send(RestockAndExpiryUiEvent.ShowFeedback(HomeFeedback.MOVE_SAME_LOCATION))
             }
@@ -204,7 +222,7 @@ class RestockAndExpiryViewModel @Inject constructor(
         }
 
         viewModelScope.launch(dispatchers.main) {
-            when (val result = moveItemUseCase(targetItem.item.id, targetLocation.id)) {
+            when (val result = moveItemUseCase(itemId, targetLocationId)) {
                 is AppResult.Success -> {
                     _events.send(RestockAndExpiryUiEvent.ShowMoveSuccess(result.data))
                 }
@@ -251,6 +269,8 @@ class RestockAndExpiryViewModel @Inject constructor(
 
     private companion object {
         const val ARG_INITIAL_TAB = "initialTab"
+        const val KEY_PENDING_SCAN_ITEM_ID = "pending_scan_move_item_id"
+        const val KEY_PENDING_SCAN_FROM_LOCATION_ID = "pending_scan_move_from_location_id"
         const val TAG = "[RestockExpiry]"
     }
 }

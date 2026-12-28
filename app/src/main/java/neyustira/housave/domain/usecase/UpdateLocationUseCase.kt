@@ -10,6 +10,7 @@ import neyustira.housave.domain.model.LocationType
 import neyustira.housave.domain.repository.LocationRepository
 import neyustira.housave.domain.repository.MediaStorage
 import neyustira.housave.domain.repository.TransactionRunner
+import neyustira.housave.domain.repository.WidgetRefresher
 
 data class UpdateLocationParams(
     val locationId: String,
@@ -31,7 +32,8 @@ class UpdateLocationUseCase(
     private val mediaStorage: MediaStorage,
     private val transactionRunner: TransactionRunner,
     private val logger: AppLogger,
-    private val clock: () -> Long = { System.currentTimeMillis() }
+    private val clock: () -> Long = { System.currentTimeMillis() },
+    private val widgetRefresher: WidgetRefresher? = null
 ) {
     suspend operator fun invoke(params: UpdateLocationParams): AppResult<Location> {
         val cleanName = params.name.trim()
@@ -97,6 +99,7 @@ class UpdateLocationUseCase(
                 TAG,
                 "Updated location=${updatedSource.id} parent=${updatedSource.parentId ?: "root"} subtreeCount=$updatedCount"
             )
+            widgetRefresher?.refreshAll()
             updatedSource
         }
 

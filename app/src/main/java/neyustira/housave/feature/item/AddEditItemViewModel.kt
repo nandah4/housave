@@ -105,6 +105,7 @@ sealed interface AddEditItemAction {
     data object OpenLocationPicker : AddEditItemAction
     data object DismissLocationPicker : AddEditItemAction
     data class LocationSelected(val location: Location) : AddEditItemAction
+    data class LocationSelectedById(val locationId: String) : AddEditItemAction
     data object ToggleAdditionalExpanded : AddEditItemAction
     data class ConsumableChanged(val isConsumable: Boolean) : AddEditItemAction
     data class QuantityChanged(val quantity: Int) : AddEditItemAction
@@ -208,6 +209,7 @@ class AddEditItemViewModel @Inject constructor(
                     formError = null
                 )
             }
+            is AddEditItemAction.LocationSelectedById -> selectLocationById(action.locationId)
             AddEditItemAction.ToggleAdditionalExpanded -> _uiState.update {
                 it.copy(isAdditionalExpanded = !it.isAdditionalExpanded)
             }
@@ -443,6 +445,20 @@ class AddEditItemViewModel @Inject constructor(
         if (pendingUnsavedPhotos.remove(target.filePath)) {
             viewModelScope.launch {
                 itemMediaHelper.deletePhoto(target.filePath)
+            }
+        }
+    }
+
+    private fun selectLocationById(locationId: String) {
+        viewModelScope.launch {
+            val location = locationRepository.getLocationById(locationId) ?: return@launch
+            _uiState.update {
+                it.copy(
+                    selectedLocation = location,
+                    locationError = null,
+                    isLocationPickerVisible = false,
+                    formError = null
+                )
             }
         }
     }

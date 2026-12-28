@@ -14,7 +14,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -22,14 +21,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import kotlinx.coroutines.launch
 import neyustira.housave.R
+import neyustira.housave.core.common.AppDeepLink
 import neyustira.housave.core.designsystem.component.HousaveBottomBar
 import neyustira.housave.core.designsystem.component.HousaveBottomTab
 import neyustira.housave.core.designsystem.component.HousaveEmptyState
@@ -50,17 +50,53 @@ import neyustira.housave.feature.onboarding.PersonalizeRoomScreen
 import neyustira.housave.feature.onboarding.PersonalizeRoomViewModel
 import neyustira.housave.feature.onboarding.SplashScreen
 import neyustira.housave.feature.onboarding.SplashViewModel
+import neyustira.housave.feature.scanner.QrScannerScreen
+import neyustira.housave.feature.scanner.QrScannerViewModel
 
 private const val DELETED_LOCATION_NAME_KEY = "deleted_location_name"
 private const val DELETED_ITEM_NAME_KEY = "deleted_item_name"
 private const val ITEM_SNACKBAR_MESSAGE_KEY = "item_snackbar_message"
+private const val SCANNED_LOCATION_ID_KEY = "scanned_location_id"
 
 @Composable
 fun HousaveNavHost(
     modifier: Modifier = Modifier,
     startDestination: Any = SplashRoute,
-    navController: NavHostController = rememberNavController()
+    navController: NavHostController = rememberNavController(),
+    pendingDeepLink: AppDeepLink? = null,
+    onDeepLinkConsumed: () -> Unit = {}
 ) {
+    LaunchedEffect(pendingDeepLink) {
+        when (pendingDeepLink) {
+            AppDeepLink.Search -> {
+                navController.navigate(HomeRoute(focusSearch = true)) {
+                    popUpTo<HomeRoute> { inclusive = true }
+                    launchSingleTop = true
+                }
+                onDeepLinkConsumed()
+            }
+            AppDeepLink.AddItem -> {
+                navController.navigate(AddEditItemRoute()) {
+                    launchSingleTop = true
+                }
+                onDeepLinkConsumed()
+            }
+            AppDeepLink.ScanQr -> {
+                navController.navigate(QrScannerRoute(ScanMode.OPEN_LOCATION.name)) {
+                    launchSingleTop = true
+                }
+                onDeepLinkConsumed()
+            }
+            is AppDeepLink.OpenItem -> {
+                navController.navigate(ItemDetailRoute(pendingDeepLink.itemId)) {
+                    launchSingleTop = true
+                }
+                onDeepLinkConsumed()
+            }
+            null -> Unit
+        }
+    }
+
     NavHost(
         navController = navController,
         startDestination = startDestination,
@@ -120,13 +156,23 @@ fun HousaveNavHost(
             )
         }
 
-        composable<RestockAndExpiryRoute> {
+        composable<RestockAndExpiryRoute> { backStackEntry ->
             val viewModel: RestockAndExpiryViewModel = hiltViewModel()
+            val scannedLocationId by backStackEntry.savedStateHandle
+                .getStateFlow<String?>(SCANNED_LOCATION_ID_KEY, null)
+                .collectAsStateWithLifecycle()
             RestockAndExpiryScreen(
                 viewModel = viewModel,
                 onNavigateBack = { navController.popBackStack() },
                 onItemClick = { itemId ->
                     navController.navigate(ItemDetailRoute(itemId))
+                },
+                onScanQrClick = {
+                    navController.navigate(QrScannerRoute(ScanMode.PICK_LOCATION.name))
+                },
+                scannedLocationId = scannedLocationId,
+                onScannedLocationConsumed = {
+                    backStackEntry.savedStateHandle.remove<String>(SCANNED_LOCATION_ID_KEY)
                 }
             )
         }
@@ -170,9 +216,12 @@ fun HousaveNavHost(
             )
         }
 
-        composable<AddEditItemRoute> {
+        composable<AddEditItemRoute> { backStackEntry ->
             val viewModel: AddEditItemViewModel = hiltViewModel()
             val context = LocalContext.current
+            val scannedLocationId by backStackEntry.savedStateHandle
+                .getStateFlow<String?>(SCANNED_LOCATION_ID_KEY, null)
+                .collectAsStateWithLifecycle()
             AddEditItemScreen(
                 viewModel = viewModel,
                 onNavigateBack = { navController.popBackStack() },
@@ -196,6 +245,13 @@ fun HousaveNavHost(
                                 context.getString(R.string.item_form_saved_created, savedName)
                             )
                     }
+                },
+                onScanQrClick = {
+                    navController.navigate(QrScannerRoute(ScanMode.PICK_LOCATION.name))
+                },
+                scannedLocationId = scannedLocationId,
+                onScannedLocationConsumed = {
+                    backStackEntry.savedStateHandle.remove<String>(SCANNED_LOCATION_ID_KEY)
                 }
             )
         }
@@ -204,6 +260,9 @@ fun HousaveNavHost(
             val viewModel: ItemDetailViewModel = hiltViewModel()
             val itemSnackbarMessage = backStackEntry.savedStateHandle
                 .get<String>(ITEM_SNACKBAR_MESSAGE_KEY)
+            val scannedLocationId by backStackEntry.savedStateHandle
+                .getStateFlow<String?>(SCANNED_LOCATION_ID_KEY, null)
+                .collectAsStateWithLifecycle()
             ItemDetailScreen(
                 viewModel = viewModel,
                 onNavigateBack = { navController.popBackStack() },
@@ -219,9 +278,35 @@ fun HousaveNavHost(
                         ?.set(DELETED_ITEM_NAME_KEY, deletedName)
                     navController.popBackStack()
                 },
+                onScanQrClick = {
+                    navController.navigate(QrScannerRoute(ScanMode.PICK_LOCATION.name))
+                },
+                scannedLocationId = scannedLocationId,
+                onScannedLocationConsumed = {
+                    backStackEntry.savedStateHandle.remove<String>(SCANNED_LOCATION_ID_KEY)
+                },
                 externalSnackbarMessage = itemSnackbarMessage,
                 onExternalSnackbarShown = {
                     backStackEntry.savedStateHandle.remove<String>(ITEM_SNACKBAR_MESSAGE_KEY)
+                }
+            )
+        }
+
+        composable<QrScannerRoute> {
+            val viewModel: QrScannerViewModel = hiltViewModel()
+            QrScannerScreen(
+                viewModel = viewModel,
+                onNavigateBack = { navController.popBackStack() },
+                onOpenLocation = { locationId ->
+                    navController.navigate(LocationDetailRoute(locationId)) {
+                        popUpTo<QrScannerRoute> { inclusive = true }
+                    }
+                },
+                onLocationPicked = { locationId ->
+                    navController.previousBackStackEntry
+                        ?.savedStateHandle
+                        ?.set(SCANNED_LOCATION_ID_KEY, locationId)
+                    navController.popBackStack()
                 }
             )
         }
@@ -239,8 +324,12 @@ private fun MainTabScaffold(
     val currentDestination = navBackStackEntry?.destination
     var showQuickActions by rememberSaveable { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
-    val coroutineScope = rememberCoroutineScope()
     val context = LocalContext.current
+
+    val scannedLocationIdFlow = remember(navBackStackEntry) {
+        navBackStackEntry?.savedStateHandle?.getStateFlow<String?>(SCANNED_LOCATION_ID_KEY, null)
+    }
+    val scannedLocationId = scannedLocationIdFlow?.collectAsStateWithLifecycle()?.value
 
     val deletedLocationName = navBackStackEntry
         ?.savedStateHandle
@@ -266,8 +355,6 @@ private fun MainTabScaffold(
             )
         }
     }
-
-    val scanQrPendingMessage = stringResource(R.string.shell_scan_qr_pending)
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -325,6 +412,13 @@ private fun MainTabScaffold(
                             },
                             onAddItemClick = {
                                 navController.navigate(AddEditItemRoute())
+                            },
+                            onScanQrClick = {
+                                navController.navigate(QrScannerRoute(ScanMode.PICK_LOCATION.name))
+                            },
+                            scannedLocationId = scannedLocationId,
+                            onScannedLocationConsumed = {
+                                navBackStackEntry?.savedStateHandle?.remove<String>(SCANNED_LOCATION_ID_KEY)
                             }
                         )
                     }
@@ -350,9 +444,7 @@ private fun MainTabScaffold(
             },
             onScanQrClick = {
                 showQuickActions = false
-                coroutineScope.launch {
-                    snackbarHostState.showSnackbar(scanQrPendingMessage)
-                }
+                navController.navigate(QrScannerRoute(ScanMode.OPEN_LOCATION.name))
             }
         )
     }

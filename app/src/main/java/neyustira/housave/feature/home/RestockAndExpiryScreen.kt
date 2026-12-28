@@ -47,11 +47,21 @@ fun RestockAndExpiryScreen(
     viewModel: RestockAndExpiryViewModel,
     onNavigateBack: () -> Unit,
     onItemClick: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onScanQrClick: (() -> Unit)? = null,
+    scannedLocationId: String? = null,
+    onScannedLocationConsumed: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
+
+    LaunchedEffect(scannedLocationId) {
+        if (!scannedLocationId.isNullOrBlank()) {
+            viewModel.onAction(RestockAndExpiryAction.MovePendingItemToLocationById(scannedLocationId))
+            onScannedLocationConsumed()
+        }
+    }
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
@@ -108,6 +118,14 @@ fun RestockAndExpiryScreen(
                 if (selected != null) {
                     viewModel.onAction(RestockAndExpiryAction.MoveItemToLocation(selected))
                 }
+            },
+            onScanQrClick = if (onScanQrClick != null) {
+                {
+                    viewModel.onAction(RestockAndExpiryAction.PrepareScanMove)
+                    onScanQrClick()
+                }
+            } else {
+                null
             }
         )
     }

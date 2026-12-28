@@ -109,6 +109,8 @@ fun ItemDetailScreen(
     onItemDeleted: (String) -> Unit,
     modifier: Modifier = Modifier,
     onScanQrClick: (() -> Unit)? = null,
+    scannedLocationId: String? = null,
+    onScannedLocationConsumed: () -> Unit = {},
     externalSnackbarMessage: String? = null,
     onExternalSnackbarShown: () -> Unit = {}
 ) {
@@ -117,6 +119,13 @@ fun ItemDetailScreen(
     val coroutineScope = rememberCoroutineScope()
     val context = LocalContext.current
     val scanQrPendingMessage = stringResource(R.string.item_form_scan_qr_pending)
+
+    LaunchedEffect(scannedLocationId) {
+        if (!scannedLocationId.isNullOrBlank()) {
+            viewModel.onAction(ItemDetailAction.MoveToLocationById(scannedLocationId))
+            onScannedLocationConsumed()
+        }
+    }
 
     LaunchedEffect(externalSnackbarMessage) {
         if (!externalSnackbarMessage.isNullOrBlank()) {
@@ -184,7 +193,6 @@ fun ItemDetailScreen(
                     viewModel.onAction(ItemDetailAction.DismissMovePicker)
                     onScanQrClick()
                 } else {
-                    // TODO(D6.3): Launch QrScannerScreen for Quick Move destination on Day 6.
                     coroutineScope.launch { snackbarHostState.showSnackbar(scanQrPendingMessage) }
                 }
             }

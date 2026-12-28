@@ -58,6 +58,7 @@ sealed interface ItemDetailAction {
     data object OpenMovePicker : ItemDetailAction
     data object DismissMovePicker : ItemDetailAction
     data class MoveToLocation(val location: Location) : ItemDetailAction
+    data class MoveToLocationById(val locationId: String) : ItemDetailAction
     data class UndoMove(val moveResult: MoveItemResult) : ItemDetailAction
     data object RequestDelete : ItemDetailAction
     data object DismissDeleteDialog : ItemDetailAction
@@ -125,6 +126,7 @@ class ItemDetailViewModel @Inject constructor(
             ItemDetailAction.OpenMovePicker -> _uiState.update { it.copy(isMovePickerVisible = true) }
             ItemDetailAction.DismissMovePicker -> _uiState.update { it.copy(isMovePickerVisible = false) }
             is ItemDetailAction.MoveToLocation -> moveItem(action.location)
+            is ItemDetailAction.MoveToLocationById -> moveItemToId(action.locationId)
             is ItemDetailAction.UndoMove -> undoMove(action.moveResult)
             ItemDetailAction.RequestDelete -> _uiState.update { it.copy(isDeleteDialogVisible = true) }
             ItemDetailAction.DismissDeleteDialog -> {
@@ -240,9 +242,13 @@ class ItemDetailViewModel @Inject constructor(
     }
 
     private fun moveItem(targetLocation: Location) {
+        moveItemToId(targetLocation.id)
+    }
+
+    private fun moveItemToId(targetLocationId: String) {
         val current = _uiState.value.itemWithDetails ?: return
         _uiState.update { it.copy(isMovePickerVisible = false) }
-        if (current.item.locationId == targetLocation.id) {
+        if (current.item.locationId == targetLocationId) {
             viewModelScope.launch {
                 _events.send(ItemDetailUiEvent.ShowFeedback(ItemDetailFeedback.MOVE_SAME_LOCATION))
             }
@@ -251,7 +257,7 @@ class ItemDetailViewModel @Inject constructor(
 
         viewModelScope.launch {
             _uiState.update { it.copy(isMutating = true) }
-            when (val result = moveItemUseCase(itemId, targetLocation.id)) {
+            when (val result = moveItemUseCase(itemId, targetLocationId)) {
                 is AppResult.Success -> {
                     _uiState.update { it.copy(isMutating = false) }
                     _events.send(ItemDetailUiEvent.ShowMoveSuccess(result.data))

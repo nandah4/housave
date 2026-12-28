@@ -5,6 +5,9 @@ import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import neyustira.housave.core.media.LocalFileManager
+import neyustira.housave.core.widget.GlanceWidgetRefresher
+import neyustira.housave.core.worker.WorkManagerExpiryReminderScheduler
+import neyustira.housave.core.worker.WorkManagerReminderWorkScheduler
 import neyustira.housave.data.repository.BackupLogRepositoryImpl
 import neyustira.housave.data.repository.CategoryRepositoryImpl
 import neyustira.housave.data.repository.HistoryRepositoryImpl
@@ -12,7 +15,6 @@ import neyustira.housave.data.repository.ItemRepositoryImpl
 import neyustira.housave.data.repository.LocationRepositoryImpl
 import neyustira.housave.data.repository.PreferencesRepositoryImpl
 import neyustira.housave.data.repository.ReminderRepositoryImpl
-import neyustira.housave.data.scheduler.NoOpExpiryReminderScheduler
 import neyustira.housave.domain.repository.BackupLogRepository
 import neyustira.housave.domain.repository.CategoryRepository
 import neyustira.housave.domain.repository.ExpiryReminderScheduler
@@ -22,6 +24,8 @@ import neyustira.housave.domain.repository.LocationRepository
 import neyustira.housave.domain.repository.MediaStorage
 import neyustira.housave.domain.repository.PreferencesRepository
 import neyustira.housave.domain.repository.ReminderRepository
+import neyustira.housave.domain.repository.ReminderWorkScheduler
+import neyustira.housave.domain.repository.WidgetRefresher
 import javax.inject.Singleton
 
 @Module
@@ -79,6 +83,18 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindExpiryReminderScheduler(
-        impl: NoOpExpiryReminderScheduler
+        impl: WorkManagerExpiryReminderScheduler
     ): ExpiryReminderScheduler
+
+    @Binds
+    @Singleton
+    abstract fun bindReminderWorkScheduler(
+        impl: WorkManagerReminderWorkScheduler
+    ): ReminderWorkScheduler
+
+    @Binds
+    @Singleton
+    abstract fun bindWidgetRefresher(
+        impl: GlanceWidgetRefresher
+    ): WidgetRefresher
 }

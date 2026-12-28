@@ -25,7 +25,6 @@
     <string name="shell_profile_empty_title">Settings and local backup</string>
     <string name="shell_profile_empty_desc">Category management, expiry reminder defaults, and local ZIP backup will be connected here.</string>
     <string name="shell_add_item_pending">Add Item is coming soon.</string>
-    <string name="shell_scan_qr_pending">QR Scanner is coming soon.</string>
 
     <!-- Splash & Onboarding -->
     <string name="splash_checking_setup">Loading your home...</string>
@@ -134,7 +133,6 @@
     <string name="location_detail_empty_items_desc">Items placed here or inside its sub-locations will appear in this list.</string>
     <string name="location_detail_sub_count_zero">No sub-locations</string>
     <string name="location_detail_item_count_zero">No items</string>
-    <string name="location_detail_qr_pending">QR label preview is coming soon.</string>
     <string name="location_detail_item_pending">Item details are coming soon.</string>
     <string name="location_detail_notes_label">Notes</string>
     <string name="location_detail_created_snackbar">Location "%1$s" created.</string>
@@ -383,4 +381,55 @@
     <string name="restock_empty_buy_desc">Consumables drop here when stock hits zero or reaches their minimum quantity.</string>
     <string name="restock_empty_expiring_title">No items expiring soon</string>
     <string name="restock_empty_expiring_desc">Items with expiry dates within the next 30 days or past due appear here.</string>
+
+    <!-- QR Label Preview Modal -->
+    <string name="qr_label_title">Location QR Label</string>
+    <string name="qr_label_contents_header">Items inside (%1$d)</string>
+    <string name="qr_label_more_items">+%1$d more items</string>
+    <string name="qr_label_empty_contents">No items stored here yet.</string>
+    <string name="qr_label_save_png">Save PNG</string>
+    <string name="qr_label_saving_png">Saving...</string>
+    <string name="qr_label_print_pdf">Print / PDF</string>
+    <string name="qr_label_saved_success">Saved to %1$s</string>
+    <string name="qr_label_save_error">Could not save the label image. Try again.</string>
+    <string name="qr_label_print_error">Could not open print dialog on this device.</string>
+    <string name="qr_label_storage_permission_denied">Storage permission is required to save PNG labels on Android 8 to 9.</string>
+    <string name="qr_label_generating">Generating label...</string>
+    <string name="qr_label_generate_error">Could not generate the QR code for this location.</string>
+    <string name="cd_qr_label_preview">QR label for %1$s</string>
+
+    <!-- QR Scanner Screen -->
+    <string name="scanner_title_open">Scan Location QR</string>
+    <string name="scanner_title_pick">Scan Destination QR</string>
+    <string name="scanner_hint_open">Point your camera at a Housave location label to view its contents.</string>
+    <string name="scanner_hint_pick">Point your camera at the destination location label to select it.</string>
+    <string name="scanner_permission_title">Camera access needed</string>
+    <string name="scanner_permission_desc">Allow camera access to scan Housave location QR labels offline.</string>
+    <string name="scanner_permission_grant">Grant Permission</string>
+    <string name="scanner_permission_settings">Open Settings</string>
+    <string name="scanner_permission_settings_hint">If the prompt no longer appears, enable Camera permission in App Settings.</string>
+    <string name="scanner_torch_on">Turn flash on</string>
+    <string name="scanner_torch_off">Turn flash off</string>
+    <string name="scanner_resolving">Looking up location...</string>
+    <string name="scanner_error_item_code">This QR code is not a Housave location label.</string>
+    <string name="scanner_error_not_found">No saved location matches this Housave QR code.</string>
+    <string name="scanner_error_unrecognized">This QR code is not a Housave location label.</string>
+    <string name="scanner_error_generic">Could not read that QR code. Try again.</string>
+    <string name="scanner_error_camera">Could not start the camera preview on this device.</string>
+    <string name="scanner_scan_again">Scan Again</string>
+
+    <!-- Expiry Reminder Notifications -->
+    <string name="notif_channel_expiry_name">Expiry Reminders</string>
+    <string name="notif_channel_expiry_desc">Local alerts before tracked items reach their expiry date.</string>
+    <string name="notif_expiry_title">Expiring soon: %1$s</string>
+    <string name="notif_expiry_body_tomorrow">Expires tomorrow (%1$s). Tap to inspect or restock.</string>
+    <string name="notif_expiry_body_days">Expires in %1$d days (%2$s). Tap to view details.</string>
+
+    <!-- Home Screen Widget -->
+    <string name="widget_description">Quick access to Search, Add Item, Scan QR, and Pinned Essentials.</string>
+    <string name="widget_search_hint">Search Housave...</string>
+    <string name="widget_search_cd">Search items and locations</string>
+    <string name="widget_add_item_cd">Add new item</string>
+    <string name="widget_scan_qr_cd">Scan location QR code</string>
+    <string name="widget_empty_pinned">Pin key items from their detail page to see them here.</string>
 </resources>

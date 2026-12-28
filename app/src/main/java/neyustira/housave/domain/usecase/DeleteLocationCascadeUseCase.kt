@@ -10,6 +10,7 @@ import neyustira.housave.domain.repository.ItemRepository
 import neyustira.housave.domain.repository.LocationRepository
 import neyustira.housave.domain.repository.MediaStorage
 import neyustira.housave.domain.repository.TransactionRunner
+import neyustira.housave.domain.repository.WidgetRefresher
 
 /**
  * Permanently removes a location subtree, all nested items (cascading photos,
@@ -20,7 +21,8 @@ class DeleteLocationCascadeUseCase(
     private val itemRepository: ItemRepository,
     private val mediaStorage: MediaStorage,
     private val transactionRunner: TransactionRunner,
-    private val logger: AppLogger
+    private val logger: AppLogger,
+    private val widgetRefresher: WidgetRefresher? = null
 ) {
     suspend operator fun invoke(locationId: String): AppResult<DeleteLocationResult> {
         return runCatchingCancellable {
@@ -71,6 +73,7 @@ class DeleteLocationCascadeUseCase(
                 TAG,
                 "Cascade deleted location=$locationId locations=$deletedLocationCount items=$deletedItemCount photos=${collectedPhotoPaths.size}"
             )
+            widgetRefresher?.refreshAll()
 
             DeleteLocationResult(
                 deletedLocationCount = deletedLocationCount,

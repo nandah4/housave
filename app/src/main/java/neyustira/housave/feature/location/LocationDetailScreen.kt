@@ -1,5 +1,8 @@
 package neyustira.housave.feature.location
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -84,6 +87,7 @@ import neyustira.housave.domain.model.LocationDeleteSummary
 import neyustira.housave.domain.model.LocationType
 import neyustira.housave.feature.location.component.AddEditLocationModal
 import neyustira.housave.feature.location.component.locationTypeLabel
+import neyustira.housave.feature.scanner.component.QrLabelPreviewModal
 import java.io.File
 
 @Composable
@@ -103,7 +107,6 @@ fun LocationDetailScreen(
     val coroutineScope = rememberCoroutineScope()
     val context = LocalContext.current
 
-    val qrPendingMessage = stringResource(R.string.location_detail_qr_pending)
     val itemPendingMessage = stringResource(R.string.location_detail_item_pending)
 
     LaunchedEffect(externalSnackbarMessage) {
@@ -156,8 +159,7 @@ fun LocationDetailScreen(
             if (onQrClick != null) {
                 onQrClick(location)
             } else {
-                // TODO(D6.2): Open QrLabelPreviewModal once implemented on Day 6.
-                coroutineScope.launch { snackbarHostState.showSnackbar(qrPendingMessage) }
+                viewModel.onAction(LocationDetailAction.OpenQrPreview)
             }
         },
         modifier = modifier
@@ -338,6 +340,29 @@ fun LocationDetailScreenContent(
             onConfirm = { onAction(LocationDetailAction.ConfirmDelete) }
         )
     }
+
+    val qrPreviewState = uiState.qrPreviewState
+    if (qrPreviewState != null) {
+        val context = LocalContext.current
+        QrLabelPreviewModal(
+            state = qrPreviewState,
+            onDismissRequest = { onAction(LocationDetailAction.DismissQrPreview) },
+            onSavePngClick = { onAction(LocationDetailAction.SaveQrLabelPng) },
+            onPrintPdfClick = {
+                val activity = context.findActivity()
+                if (activity != null) {
+                    onAction(LocationDetailAction.PrintQrLabelPdf(activity))
+                }
+            },
+            onStoragePermissionDenied = { onAction(LocationDetailAction.QrStoragePermissionDenied) }
+        )
+    }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }
 
 @Composable

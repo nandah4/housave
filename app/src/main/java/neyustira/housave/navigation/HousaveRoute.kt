@@ -34,5 +34,16 @@ data class AddEditItemRoute(
     val prefilledBarcode: String? = null
 )
 
+/**
+ * Context controlling what happens once a Housave location QR code is scanned.
+ */
+enum class ScanMode {
+    OPEN_LOCATION,
+    PICK_LOCATION
+}
+
 @Serializable
 data class ItemDetailRoute(val itemId: String)
+
+@Serializable
+data class QrScannerRoute(val mode: String = ScanMode.OPEN_LOCATION.name)

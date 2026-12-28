@@ -9,6 +9,7 @@ import neyustira.housave.domain.repository.HistoryRepository
 import neyustira.housave.domain.repository.ItemRepository
 import neyustira.housave.domain.repository.LocationRepository
 import neyustira.housave.domain.repository.TransactionRunner
+import neyustira.housave.domain.repository.WidgetRefresher
 import java.util.UUID
 
 data class MoveItemResult(
@@ -33,7 +34,8 @@ class MoveItemUseCase(
     private val transactionRunner: TransactionRunner,
     private val logger: AppLogger,
     private val idGenerator: () -> String = { UUID.randomUUID().toString() },
-    private val clock: () -> Long = { System.currentTimeMillis() }
+    private val clock: () -> Long = { System.currentTimeMillis() },
+    private val widgetRefresher: WidgetRefresher? = null
 ) {
     suspend operator fun invoke(
         itemId: String,
@@ -90,6 +92,7 @@ class MoveItemUseCase(
                 "Moved item=${moveResult.itemId} from=${moveResult.fromLocationId} " +
                     "to=${moveResult.toLocationId} history=${moveResult.historyId}"
             )
+            widgetRefresher?.refreshAll()
             moveResult
         }
 

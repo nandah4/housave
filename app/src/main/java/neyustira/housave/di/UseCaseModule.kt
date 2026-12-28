@@ -11,14 +11,21 @@ import neyustira.housave.domain.repository.ItemRepository
 import neyustira.housave.domain.repository.LocationRepository
 import neyustira.housave.domain.repository.MediaStorage
 import neyustira.housave.domain.repository.PreferencesRepository
+import neyustira.housave.domain.repository.ReminderRepository
+import neyustira.housave.domain.repository.ReminderWorkScheduler
 import neyustira.housave.domain.repository.TransactionRunner
+import neyustira.housave.domain.repository.WidgetRefresher
 import neyustira.housave.domain.usecase.CompleteOnboardingUseCase
 import neyustira.housave.domain.usecase.CreateLocationUseCase
 import neyustira.housave.domain.usecase.DeleteItemUseCase
 import neyustira.housave.domain.usecase.DeleteLocationCascadeUseCase
 import neyustira.housave.domain.usecase.GetLocationDeleteSummaryUseCase
+import neyustira.housave.domain.usecase.LocationQrScanResolver
 import neyustira.housave.domain.usecase.MoveItemUseCase
+import neyustira.housave.domain.usecase.QrPayloadParser
+import neyustira.housave.domain.usecase.ResolveScanUseCase
 import neyustira.housave.domain.usecase.SaveItemUseCase
+import neyustira.housave.domain.usecase.ScheduleExpiryRemindersUseCase
 import neyustira.housave.domain.usecase.SearchItemsAndLocationsUseCase
 import neyustira.housave.domain.usecase.TogglePinItemUseCase
 import neyustira.housave.domain.usecase.UndoMoveItemUseCase
@@ -54,12 +61,14 @@ object UseCaseModule {
         locationRepository: LocationRepository,
         mediaStorage: MediaStorage,
         transactionRunner: TransactionRunner,
-        logger: AppLogger
+        logger: AppLogger,
+        widgetRefresher: WidgetRefresher
     ): UpdateLocationUseCase = UpdateLocationUseCase(
         locationRepository = locationRepository,
         mediaStorage = mediaStorage,
         transactionRunner = transactionRunner,
-        logger = logger
+        logger = logger,
+        widgetRefresher = widgetRefresher
     )
 
     @Provides
@@ -77,13 +86,15 @@ object UseCaseModule {
         itemRepository: ItemRepository,
         mediaStorage: MediaStorage,
         transactionRunner: TransactionRunner,
-        logger: AppLogger
+        logger: AppLogger,
+        widgetRefresher: WidgetRefresher
     ): DeleteLocationCascadeUseCase = DeleteLocationCascadeUseCase(
         locationRepository = locationRepository,
         itemRepository = itemRepository,
         mediaStorage = mediaStorage,
         transactionRunner = transactionRunner,
-        logger = logger
+        logger = logger,
+        widgetRefresher = widgetRefresher
     )
 
     @Provides
@@ -94,7 +105,8 @@ object UseCaseModule {
         mediaStorage: MediaStorage,
         expiryReminderScheduler: ExpiryReminderScheduler,
         transactionRunner: TransactionRunner,
-        logger: AppLogger
+        logger: AppLogger,
+        widgetRefresher: WidgetRefresher
     ): SaveItemUseCase = SaveItemUseCase(
         itemRepository = itemRepository,
         locationRepository = locationRepository,
@@ -102,16 +114,19 @@ object UseCaseModule {
         mediaStorage = mediaStorage,
         expiryReminderScheduler = expiryReminderScheduler,
         transactionRunner = transactionRunner,
-        logger = logger
+        logger = logger,
+        widgetRefresher = widgetRefresher
     )
 
     @Provides
     fun provideTogglePinItemUseCase(
         itemRepository: ItemRepository,
-        logger: AppLogger
+        logger: AppLogger,
+        widgetRefresher: WidgetRefresher
     ): TogglePinItemUseCase = TogglePinItemUseCase(
         itemRepository = itemRepository,
-        logger = logger
+        logger = logger,
+        widgetRefresher = widgetRefresher
     )
 
     @Provides
@@ -129,13 +144,15 @@ object UseCaseModule {
         mediaStorage: MediaStorage,
         expiryReminderScheduler: ExpiryReminderScheduler,
         transactionRunner: TransactionRunner,
-        logger: AppLogger
+        logger: AppLogger,
+        widgetRefresher: WidgetRefresher
     ): DeleteItemUseCase = DeleteItemUseCase(
         itemRepository = itemRepository,
         mediaStorage = mediaStorage,
         expiryReminderScheduler = expiryReminderScheduler,
         transactionRunner = transactionRunner,
-        logger = logger
+        logger = logger,
+        widgetRefresher = widgetRefresher
     )
 
     @Provides
@@ -144,13 +161,15 @@ object UseCaseModule {
         locationRepository: LocationRepository,
         historyRepository: HistoryRepository,
         transactionRunner: TransactionRunner,
-        logger: AppLogger
+        logger: AppLogger,
+        widgetRefresher: WidgetRefresher
     ): MoveItemUseCase = MoveItemUseCase(
         itemRepository = itemRepository,
         locationRepository = locationRepository,
         historyRepository = historyRepository,
         transactionRunner = transactionRunner,
-        logger = logger
+        logger = logger,
+        widgetRefresher = widgetRefresher
     )
 
     @Provides
@@ -159,13 +178,15 @@ object UseCaseModule {
         locationRepository: LocationRepository,
         historyRepository: HistoryRepository,
         transactionRunner: TransactionRunner,
-        logger: AppLogger
+        logger: AppLogger,
+        widgetRefresher: WidgetRefresher
     ): UndoMoveItemUseCase = UndoMoveItemUseCase(
         itemRepository = itemRepository,
         locationRepository = locationRepository,
         historyRepository = historyRepository,
         transactionRunner = transactionRunner,
-        logger = logger
+        logger = logger,
+        widgetRefresher = widgetRefresher
     )
 
     @Provides
@@ -175,5 +196,41 @@ object UseCaseModule {
     ): SearchItemsAndLocationsUseCase = SearchItemsAndLocationsUseCase(
         itemRepository = itemRepository,
         locationRepository = locationRepository
+    )
+
+    @Provides
+    fun provideQrPayloadParser(): QrPayloadParser = QrPayloadParser()
+
+    @Provides
+    fun provideLocationQrScanResolver(
+        locationRepository: LocationRepository,
+        logger: AppLogger
+    ): LocationQrScanResolver = LocationQrScanResolver(
+        locationRepository = locationRepository,
+        logger = logger
+    )
+
+    @Provides
+    fun provideResolveScanUseCase(
+        parser: QrPayloadParser,
+        locationQrScanResolver: LocationQrScanResolver,
+        logger: AppLogger
+    ): ResolveScanUseCase = ResolveScanUseCase(
+        parser = parser,
+        strategies = listOf(locationQrScanResolver),
+        logger = logger
+    )
+
+    @Provides
+    fun provideScheduleExpiryRemindersUseCase(
+        reminderRepository: ReminderRepository,
+        preferencesRepository: PreferencesRepository,
+        reminderWorkScheduler: ReminderWorkScheduler,
+        logger: AppLogger
+    ): ScheduleExpiryRemindersUseCase = ScheduleExpiryRemindersUseCase(
+        reminderRepository = reminderRepository,
+        preferencesRepository = preferencesRepository,
+        reminderWorkScheduler = reminderWorkScheduler,
+        logger = logger
     )
 }

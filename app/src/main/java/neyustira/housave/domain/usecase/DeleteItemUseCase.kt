@@ -9,6 +9,7 @@ import neyustira.housave.domain.repository.ExpiryReminderScheduler
 import neyustira.housave.domain.repository.ItemRepository
 import neyustira.housave.domain.repository.MediaStorage
 import neyustira.housave.domain.repository.TransactionRunner
+import neyustira.housave.domain.repository.WidgetRefresher
 
 /**
  * Permanently deletes an item and cascades its photos, histories, reminders, and FTS entry.
@@ -20,7 +21,8 @@ class DeleteItemUseCase(
     private val mediaStorage: MediaStorage,
     private val expiryReminderScheduler: ExpiryReminderScheduler,
     private val transactionRunner: TransactionRunner,
-    private val logger: AppLogger
+    private val logger: AppLogger,
+    private val widgetRefresher: WidgetRefresher? = null
 ) {
     suspend operator fun invoke(itemId: String): AppResult<Unit> {
         var photoPathsToDelete: List<String> = emptyList()
@@ -62,6 +64,8 @@ class DeleteItemUseCase(
             }
 
             logger.i(TAG, "Deleted item=$itemId mediaFiles=${photoPathsToDelete.size}")
+            widgetRefresher?.refreshAll()
+            Unit
         }
 
         if (result is AppResult.Error) {

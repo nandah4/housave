@@ -104,10 +104,20 @@ fun HomeScreen(
     onItemClick: (String) -> Unit,
     onOpenRestock: (Int) -> Unit,
     onAddItemClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onScanQrClick: (() -> Unit)? = null,
+    scannedLocationId: String? = null,
+    onScannedLocationConsumed: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+
+    LaunchedEffect(scannedLocationId) {
+        if (!scannedLocationId.isNullOrBlank()) {
+            viewModel.onAction(HomeAction.MovePendingItemToLocationById(scannedLocationId))
+            onScannedLocationConsumed()
+        }
+    }
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
@@ -175,6 +185,14 @@ fun HomeScreen(
                 if (selected != null) {
                     viewModel.onAction(HomeAction.MoveItemToLocation(selected))
                 }
+            },
+            onScanQrClick = if (onScanQrClick != null) {
+                {
+                    viewModel.onAction(HomeAction.PrepareScanMove)
+                    onScanQrClick()
+                }
+            } else {
+                null
             }
         )
     }

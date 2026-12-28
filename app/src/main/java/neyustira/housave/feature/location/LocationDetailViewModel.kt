@@ -21,8 +21,13 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import neyustira.housave.core.common.AppResult
+import neyustira.housave.core.common.DispatcherProvider
 import neyustira.housave.core.logging.AppLogger
 import neyustira.housave.core.media.LocationMediaHelper
+import neyustira.housave.core.qr.LabelExporter
+import neyustira.housave.core.qr.LabelRenderInput
+import android.app.Activity
+import kotlinx.coroutines.withContext
 import neyustira.housave.domain.model.ItemWithDetails
 import neyustira.housave.domain.model.Location
 import neyustira.housave.domain.model.LocationDeleteSummary
@@ -40,6 +45,8 @@ import neyustira.housave.feature.location.component.AddEditLocationAction
 import neyustira.housave.feature.location.component.AddEditLocationState
 import neyustira.housave.feature.location.component.LocationFormError
 import neyustira.housave.feature.location.component.toLocationFormError
+import neyustira.housave.feature.scanner.component.QrLabelFeedback
+import neyustira.housave.feature.scanner.component.QrLabelPreviewState
 import neyustira.housave.navigation.LocationDetailRoute
 import java.io.File
 import javax.inject.Inject
@@ -73,7 +80,8 @@ data class LocationDetailUiState(
     val allLocations: List<Location> = emptyList(),
     val selectedTab: LocationDetailTab = LocationDetailTab.SUB_LOCATIONS,
     val editorState: AddEditLocationState? = null,
-    val deleteDialog: DeleteConfirmationState? = null
+    val deleteDialog: DeleteConfirmationState? = null,
+    val qrPreviewState: QrLabelPreviewState? = null
 )
 
 sealed interface LocationDetailAction {
@@ -85,6 +93,11 @@ sealed interface LocationDetailAction {
     data object RequestDelete : LocationDetailAction
     data object DismissDeleteDialog : LocationDetailAction
     data object ConfirmDelete : LocationDetailAction
+    data object OpenQrPreview : LocationDetailAction
+    data object DismissQrPreview : LocationDetailAction
+    data object SaveQrLabelPng : LocationDetailAction
+    data class PrintQrLabelPdf(val activity: Activity) : LocationDetailAction
+    data object QrStoragePermissionDenied : LocationDetailAction
 }
 
 sealed interface LocationDetailUiEvent {
@@ -105,6 +118,8 @@ class LocationDetailViewModel @Inject constructor(
     private val getLocationDeleteSummaryUseCase: GetLocationDeleteSummaryUseCase,
     private val deleteLocationCascadeUseCase: DeleteLocationCascadeUseCase,
     private val locationMediaHelper: LocationMediaHelper,
+    private val labelExporter: LabelExporter,
+    private val dispatchers: DispatcherProvider,
     private val logger: AppLogger
 ) : ViewModel() {
 
@@ -155,6 +170,16 @@ class LocationDetailViewModel @Inject constructor(
                 _uiState.update { it.copy(deleteDialog = null) }
             }
             LocationDetailAction.ConfirmDelete -> confirmDelete()
+            LocationDetailAction.OpenQrPreview -> openQrPreview()
+            LocationDetailAction.DismissQrPreview -> dismissQrPreview()
+            LocationDetailAction.SaveQrLabelPng -> saveQrLabelPng()
+            is LocationDetailAction.PrintQrLabelPdf -> printQrLabelPdf(action.activity)
+            LocationDetailAction.QrStoragePermissionDenied -> {
+                _uiState.update { state ->
+                    val qr = state.qrPreviewState ?: return@update state
+                    state.copy(qrPreviewState = qr.copy(feedback = QrLabelFeedback.StoragePermissionDenied))
+                }
+            }
         }
     }
 
@@ -451,6 +476,129 @@ class LocationDetailViewModel @Inject constructor(
         _uiState.update { state ->
             val editor = state.editorState ?: return@update state
             state.copy(editorState = transform(editor))
+        }
+    }
+
+    private fun openQrPreview() {
+        val state = _uiState.value
+        val location = state.location ?: return
+        val itemsSnapshot = state.subtreeItems
+
+        _uiState.update {
+            it.copy(
+                qrPreviewState = QrLabelPreviewState(
+                    locationId = location.id,
+                    locationName = location.name,
+                    breadcrumb = location.fullPathName,
+                    qrCode = location.qrCode.orEmpty(),
+                    itemCount = itemsSnapshot.size,
+                    isGenerating = true
+                )
+            )
+        }
+
+        viewModelScope.launch {
+            try {
+                // Backfill legacy or imported locations that predate automatic QR assignment.
+                val resolvedQrCode = if (!location.qrCode.isNullOrBlank()) {
+                    location.qrCode
+                } else {
+                    val generated = LocationTreeHelper.generateQrCode(location.id)
+                    val updated = location.copy(
+                        qrCode = generated,
+                        updatedAt = System.currentTimeMillis()
+                    )
+                    locationRepository.upsertLocation(updated)
+                    logger.i(TAG, "Generated missing QR code for location=${location.id}")
+                    generated
+                }
+
+                val bitmap = withContext(dispatchers.default) {
+                    labelExporter.renderLabelBitmap(
+                        LabelRenderInput(
+                            qrCode = resolvedQrCode,
+                            locationName = location.name,
+                            breadcrumb = location.fullPathName,
+                            itemNames = itemsSnapshot.map { it.item.name },
+                            totalItemCount = itemsSnapshot.size
+                        )
+                    )
+                }
+
+                _uiState.update { current ->
+                    val preview = current.qrPreviewState
+                    if (preview == null || preview.locationId != location.id) {
+                        current
+                    } else {
+                        current.copy(
+                            qrPreviewState = preview.copy(
+                                qrCode = resolvedQrCode,
+                                labelBitmap = bitmap,
+                                isGenerating = false,
+                                generateError = false
+                            )
+                        )
+                    }
+                }
+            } catch (cancellation: kotlinx.coroutines.CancellationException) {
+                throw cancellation
+            } catch (throwable: Throwable) {
+                logger.e(TAG, "Failed generating QR label for location=${location.id}", throwable)
+                _uiState.update { current ->
+                    val preview = current.qrPreviewState ?: return@update current
+                    current.copy(
+                        qrPreviewState = preview.copy(
+                            isGenerating = false,
+                            generateError = true
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    private fun dismissQrPreview() {
+        _uiState.update { it.copy(qrPreviewState = null) }
+    }
+
+    private fun saveQrLabelPng() {
+        val preview = _uiState.value.qrPreviewState ?: return
+        val bitmap = preview.labelBitmap ?: return
+        if (preview.isSavingPng) return
+
+        _uiState.update { state ->
+            state.copy(qrPreviewState = preview.copy(isSavingPng = true, feedback = null))
+        }
+
+        viewModelScope.launch {
+            val result = labelExporter.saveLabelPng(
+                bitmap = bitmap,
+                displayName = "${preview.locationName}_${preview.qrCode}"
+            )
+            _uiState.update { state ->
+                val active = state.qrPreviewState ?: return@update state
+                val feedback = when (result) {
+                    is AppResult.Success -> QrLabelFeedback.Saved(result.data)
+                    is AppResult.Error -> QrLabelFeedback.SaveError
+                }
+                state.copy(qrPreviewState = active.copy(isSavingPng = false, feedback = feedback))
+            }
+        }
+    }
+
+    private fun printQrLabelPdf(activity: Activity) {
+        val preview = _uiState.value.qrPreviewState ?: return
+        val bitmap = preview.labelBitmap ?: return
+        val result = labelExporter.printLabelPdf(
+            activity = activity,
+            labelBitmap = bitmap,
+            jobName = "Housave - ${preview.locationName}"
+        )
+        if (result is AppResult.Error) {
+            _uiState.update { state ->
+                val active = state.qrPreviewState ?: return@update state
+                state.copy(qrPreviewState = active.copy(feedback = QrLabelFeedback.PrintError))
+            }
         }
     }
 

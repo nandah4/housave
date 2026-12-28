@@ -103,7 +103,9 @@ sealed interface HomeAction {
     data class UpdateItemQuantity(val itemId: String, val quantity: Int) : HomeAction
     data class OpenMovePicker(val itemWithDetails: ItemWithDetails) : HomeAction
     data object DismissMovePicker : HomeAction
+    data object PrepareScanMove : HomeAction
     data class MoveItemToLocation(val location: Location) : HomeAction
+    data class MovePendingItemToLocationById(val locationId: String) : HomeAction
     data class UndoMove(val moveResult: MoveItemResult) : HomeAction
 }
 
@@ -124,7 +126,7 @@ sealed interface HomeUiEvent {
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class HomeViewModel @Inject constructor(
-    savedStateHandle: SavedStateHandle,
+    private val savedStateHandle: SavedStateHandle,
     private val itemRepository: ItemRepository,
     private val locationRepository: LocationRepository,
     private val categoryRepository: CategoryRepository,
@@ -277,7 +279,14 @@ class HomeViewModel @Inject constructor(
             HomeAction.DismissMovePicker -> {
                 _uiState.update { it.copy(moveTargetItem = null) }
             }
+            HomeAction.PrepareScanMove -> {
+                val target = _uiState.value.moveTargetItem ?: return
+                savedStateHandle[KEY_PENDING_SCAN_ITEM_ID] = target.item.id
+                savedStateHandle[KEY_PENDING_SCAN_FROM_LOCATION_ID] = target.item.locationId
+                _uiState.update { it.copy(moveTargetItem = null) }
+            }
             is HomeAction.MoveItemToLocation -> moveItem(action.location)
+            is HomeAction.MovePendingItemToLocationById -> movePendingScanItem(action.locationId)
             is HomeAction.UndoMove -> undoMove(action.moveResult)
         }
     }
@@ -469,8 +478,17 @@ class HomeViewModel @Inject constructor(
     private fun moveItem(targetLocation: Location) {
         val targetItem = _uiState.value.moveTargetItem ?: return
         _uiState.update { it.copy(moveTargetItem = null) }
+        executeMove(targetItem.item.id, targetItem.item.locationId, targetLocation.id)
+    }
 
-        if (targetItem.item.locationId == targetLocation.id) {
+    private fun movePendingScanItem(targetLocationId: String) {
+        val itemId = savedStateHandle.remove<String>(KEY_PENDING_SCAN_ITEM_ID) ?: return
+        val fromLocationId = savedStateHandle.remove<String>(KEY_PENDING_SCAN_FROM_LOCATION_ID) ?: return
+        executeMove(itemId, fromLocationId, targetLocationId)
+    }
+
+    private fun executeMove(itemId: String, currentLocationId: String, targetLocationId: String) {
+        if (currentLocationId == targetLocationId) {
             viewModelScope.launch(dispatchers.main) {
                 _events.send(HomeUiEvent.ShowFeedback(HomeFeedback.MOVE_SAME_LOCATION))
             }
@@ -478,7 +496,7 @@ class HomeViewModel @Inject constructor(
         }
 
         viewModelScope.launch(dispatchers.main) {
-            when (val result = moveItemUseCase(targetItem.item.id, targetLocation.id)) {
+            when (val result = moveItemUseCase(itemId, targetLocationId)) {
                 is AppResult.Success -> {
                     _events.send(HomeUiEvent.ShowMoveSuccess(result.data))
                 }
@@ -532,6 +550,8 @@ class HomeViewModel @Inject constructor(
 
     private companion object {
         const val ARG_FOCUS_SEARCH = "focusSearch"
+        const val KEY_PENDING_SCAN_ITEM_ID = "pending_scan_move_item_id"
+        const val KEY_PENDING_SCAN_FROM_LOCATION_ID = "pending_scan_move_from_location_id"
         const val SEARCH_DEBOUNCE_MS = 150L
         const val TAG = "[Home]"
     }

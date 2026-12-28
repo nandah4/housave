@@ -6,6 +6,7 @@ import neyustira.housave.core.logging.AppLogger
 import neyustira.housave.domain.model.Item
 import neyustira.housave.domain.model.ItemError
 import neyustira.housave.domain.repository.ItemRepository
+import neyustira.housave.domain.repository.WidgetRefresher
 
 /**
  * Toggles whether an item is pinned to Pinned Essentials on Home.
@@ -14,7 +15,8 @@ import neyustira.housave.domain.repository.ItemRepository
 class TogglePinItemUseCase(
     private val itemRepository: ItemRepository,
     private val logger: AppLogger,
-    private val clock: () -> Long = { System.currentTimeMillis() }
+    private val clock: () -> Long = { System.currentTimeMillis() },
+    private val widgetRefresher: WidgetRefresher? = null
 ) {
     suspend operator fun invoke(itemId: String): AppResult<Item> {
         val result = runCatchingCancellable {
@@ -31,6 +33,7 @@ class TogglePinItemUseCase(
             )
 
             logger.i(TAG, "Updated pin state item=${existing.id} isPinned=$newPinned")
+            widgetRefresher?.refreshAll()
             existing.copy(
                 isPinned = newPinned,
                 pinnedAt = newPinnedAt,
