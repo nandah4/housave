@@ -3,8 +3,6 @@ package neyustira.housave.navigation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -32,7 +30,6 @@ import neyustira.housave.R
 import neyustira.housave.core.common.AppDeepLink
 import neyustira.housave.core.designsystem.component.HousaveBottomBar
 import neyustira.housave.core.designsystem.component.HousaveBottomTab
-import neyustira.housave.core.designsystem.component.HousaveEmptyState
 import neyustira.housave.core.designsystem.component.HousaveTopAppBar
 import neyustira.housave.core.designsystem.component.QuickActionBottomSheet
 import neyustira.housave.feature.home.HomeScreen
@@ -50,6 +47,10 @@ import neyustira.housave.feature.onboarding.PersonalizeRoomScreen
 import neyustira.housave.feature.onboarding.PersonalizeRoomViewModel
 import neyustira.housave.feature.onboarding.SplashScreen
 import neyustira.housave.feature.onboarding.SplashViewModel
+import neyustira.housave.feature.profile.CategoryManagerScreen
+import neyustira.housave.feature.profile.CategoryManagerViewModel
+import neyustira.housave.feature.profile.ProfileSettingsScreen
+import neyustira.housave.feature.profile.ProfileSettingsViewModel
 import neyustira.housave.feature.scanner.QrScannerScreen
 import neyustira.housave.feature.scanner.QrScannerViewModel
 
@@ -150,9 +151,19 @@ fun HousaveNavHost(
         }
 
         composable<ProfileRoute> {
+            val viewModel: ProfileSettingsViewModel = hiltViewModel()
             MainTabScaffold(
                 navController = navController,
-                selectedTab = HousaveBottomTab.Profile
+                selectedTab = HousaveBottomTab.Profile,
+                profileViewModel = viewModel
+            )
+        }
+
+        composable<CategoryManagerRoute> {
+            val viewModel: CategoryManagerViewModel = hiltViewModel()
+            CategoryManagerScreen(
+                viewModel = viewModel,
+                onNavigateBack = { navController.popBackStack() }
             )
         }
 
@@ -318,7 +329,8 @@ private fun MainTabScaffold(
     navController: NavHostController,
     selectedTab: HousaveBottomTab,
     modifier: Modifier = Modifier,
-    homeViewModel: HomeViewModel? = null
+    homeViewModel: HomeViewModel? = null,
+    profileViewModel: ProfileSettingsViewModel? = null
 ) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
@@ -425,11 +437,15 @@ private fun MainTabScaffold(
                 }
 
                 HousaveBottomTab.Profile -> {
-                    HousaveEmptyState(
-                        icon = Icons.Outlined.Settings,
-                        title = stringResource(R.string.shell_profile_empty_title),
-                        description = stringResource(R.string.shell_profile_empty_desc)
-                    )
+                    if (profileViewModel != null) {
+                        ProfileSettingsScreen(
+                            viewModel = profileViewModel,
+                            snackbarHostState = snackbarHostState,
+                            onManageCategoriesClick = {
+                                navController.navigate(CategoryManagerRoute)
+                            }
+                        )
+                    }
                 }
             }
         }

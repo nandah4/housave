@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import neyustira.housave.core.logging.AppLogger
+import neyustira.housave.data.backup.PostRestoreInitializer
 import neyustira.housave.domain.repository.PreferencesRepository
 import javax.inject.Inject
 
@@ -26,6 +27,7 @@ data class SplashUiState(
 @HiltViewModel
 class SplashViewModel @Inject constructor(
     private val preferencesRepository: PreferencesRepository,
+    private val postRestoreInitializer: PostRestoreInitializer,
     private val logger: AppLogger
 ) : ViewModel() {
 
@@ -38,6 +40,13 @@ class SplashViewModel @Inject constructor(
 
     private fun resolveStartDestination() {
         viewModelScope.launch {
+            try {
+                postRestoreInitializer.runIfPending()
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (exception: Exception) {
+                logger.e(TAG, "Post-restore initialization failed", exception)
+            }
             val completed = try {
                 preferencesRepository.preferencesFlow.first().isOnboardingCompleted
             } catch (cancellation: CancellationException) {

@@ -1,11 +1,19 @@
 package neyustira.housave.core.database.dao
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Query
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 import neyustira.housave.core.database.entity.ItemEntity
 import neyustira.housave.core.database.model.ItemWithDetailsTuple
+
+data class CategoryItemCount(
+    @ColumnInfo(name = "category_id")
+    val categoryId: String,
+    @ColumnInfo(name = "item_count")
+    val itemCount: Int
+)
 
 private const val ITEM_WITH_DETAILS_SELECT = """
     SELECT
@@ -177,6 +185,26 @@ interface ItemDao {
 
     @Query("SELECT id FROM items WHERE category_id = :categoryId AND deleted_at IS NULL")
     suspend fun getItemIdsByCategory(categoryId: String): List<String>
+
+    @Query(
+        """
+        SELECT i.category_id AS category_id, COUNT(*) AS item_count
+        FROM items i
+        INNER JOIN locations l ON i.location_id = l.id
+        WHERE i.deleted_at IS NULL AND l.deleted_at IS NULL AND i.category_id IS NOT NULL
+        GROUP BY i.category_id
+        """
+    )
+    fun observeItemCountsByCategory(): Flow<List<CategoryItemCount>>
+
+    @Query(
+        """
+        UPDATE items
+        SET category_id = NULL, updated_at = :updatedAt
+        WHERE category_id = :categoryId AND deleted_at IS NULL
+        """
+    )
+    suspend fun clearCategoryFromItems(categoryId: String, updatedAt: Long): Int
 
     // Use @Upsert instead of REPLACE so SQLite updates in place without cascading
     // deletes onto item_photos, item_location_histories, and item_reminders.

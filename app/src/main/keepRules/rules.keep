@@ -1,12 +1,52 @@
-# Add project specific R8 rules here.
-# AGP will combine all keep rule files in src/main/keepRules to pass to R8
-#
-# For more details, see
-#   https://d.android.com/r/tools/r8/keep-rules
+# Project-specific R8 keep rules for Housave MVP v1.0.
+# AGP combines all keep rule files under src/main/keepRules when shrinking release builds.
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Room database and entities
+-keep class * extends androidx.room.RoomDatabase { <init>(); }
+-keep class neyustira.housave.core.database.entity.** { *; }
+-dontwarn androidx.room.paging.**
+
+# Dagger Hilt generated components and ViewModels
+-keep class dagger.hilt.** { *; }
+-keep class javax.inject.** { *; }
+-keep class * extends androidx.lifecycle.ViewModel { <init>(...); }
+
+# Kotlinx Serialization (type-safe Navigation routes & BackupManifest)
+-keepattributes *Annotation*, InnerClasses
+-dontnote kotlinx.serialization.AnnotationsKt
+-keepclassmembers class kotlinx.serialization.json.** {
+    *** Companion;
+}
+-keepclasseswithmembers class kotlinx.serialization.json.** {
+    kotlinx.serialization.KSerializer serializer(...);
+}
+-keep,includedescriptorclasses class neyustira.housave.navigation.**$$serializer { *; }
+-keepclassmembers class neyustira.housave.navigation.** {
+    *** Companion;
+}
+-keep,includedescriptorclasses class neyustira.housave.data.backup.BackupManifest$$serializer { *; }
+-keepclassmembers class neyustira.housave.data.backup.BackupManifest {
+    *** Companion;
+}
+
+# WorkManager & HiltWorker
+-keep class * extends androidx.work.ListenableWorker {
+    public <init>(android.content.Context, androidx.work.WorkerParameters);
+}
+-keep class neyustira.housave.core.worker.** { *; }
+
+# ML Kit Barcode Scanning (bundled/unbundled dynamic symbols)
+-keep class com.google.mlkit.** { *; }
+-dontwarn com.google.mlkit.**
+
+# ZXing Core
+-keep class com.google.zxing.** { *; }
+-dontwarn com.google.zxing.**
+
+# Jetpack Glance AppWidget
+-keep class * extends androidx.glance.appwidget.GlanceAppWidget { *; }
+-keep class * extends androidx.glance.appwidget.GlanceAppWidgetReceiver { <init>(); }
+-keep class neyustira.housave.feature.widget.** { *; }
+
+# Timber logging
+-dontwarn timber.log.**

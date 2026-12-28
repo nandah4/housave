@@ -27,6 +27,11 @@ class CategoryRepositoryImpl @Inject constructor(
             .map { list -> list.map { it.toDomain() } }
             .flowOn(dispatchers.io)
 
+    override fun observeItemCountsByCategory(): Flow<Map<String, Int>> =
+        itemDao.observeItemCountsByCategory()
+            .map { rows -> rows.associate { it.categoryId to it.itemCount } }
+            .flowOn(dispatchers.io)
+
     override suspend fun getCategoryById(id: String): Category? = withContext(dispatchers.io) {
         categoryDao.getById(id)?.toDomain()
     }
@@ -35,6 +40,11 @@ class CategoryRepositoryImpl @Inject constructor(
         categoryDao.getByName(name.trim())?.toDomain()
     }
 
+    override suspend fun getCategoryByNameIncludingDeleted(name: String): Category? =
+        withContext(dispatchers.io) {
+            categoryDao.getByNameIncludingDeleted(name.trim())?.toDomain()
+        }
+
     override suspend fun upsertCategory(category: Category) {
         withContext(dispatchers.io) {
             categoryDao.upsert(category.toEntity())
@@ -42,6 +52,16 @@ class CategoryRepositoryImpl @Inject constructor(
             ftsSyncHelper.syncItems(affectedItemIds)
         }
     }
+
+    override suspend fun clearCategoryFromItems(categoryId: String, updatedAt: Long): Int =
+        withContext(dispatchers.io) {
+            val affectedItemIds = itemDao.getItemIdsByCategory(categoryId)
+            val cleared = itemDao.clearCategoryFromItems(categoryId, updatedAt)
+            if (affectedItemIds.isNotEmpty()) {
+                ftsSyncHelper.syncItems(affectedItemIds)
+            }
+            cleared
+        }
 
     override suspend fun softDeleteCategory(id: String, deletedAt: Long) {
         withContext(dispatchers.io) {

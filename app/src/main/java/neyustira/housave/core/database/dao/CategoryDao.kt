@@ -20,6 +20,10 @@ interface CategoryDao {
     @Query("SELECT * FROM categories WHERE LOWER(name) = LOWER(:name) AND deleted_at IS NULL LIMIT 1")
     suspend fun getByName(name: String): CategoryEntity?
 
+    // Used before insert/rename to detect soft-deleted rows holding the UNIQUE name index.
+    @Query("SELECT * FROM categories WHERE LOWER(name) = LOWER(:name) LIMIT 1")
+    suspend fun getByNameIncludingDeleted(name: String): CategoryEntity?
+
     // Use @Upsert instead of REPLACE so renaming a category never fires ON DELETE SET NULL on items.
     @Upsert
     suspend fun upsert(category: CategoryEntity)

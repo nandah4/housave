@@ -5,6 +5,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import neyustira.housave.core.logging.AppLogger
+import neyustira.housave.domain.repository.CategoryRepository
 import neyustira.housave.domain.repository.ExpiryReminderScheduler
 import neyustira.housave.domain.repository.HistoryRepository
 import neyustira.housave.domain.repository.ItemRepository
@@ -17,6 +18,7 @@ import neyustira.housave.domain.repository.TransactionRunner
 import neyustira.housave.domain.repository.WidgetRefresher
 import neyustira.housave.domain.usecase.CompleteOnboardingUseCase
 import neyustira.housave.domain.usecase.CreateLocationUseCase
+import neyustira.housave.domain.usecase.DeleteCategoryUseCase
 import neyustira.housave.domain.usecase.DeleteItemUseCase
 import neyustira.housave.domain.usecase.DeleteLocationCascadeUseCase
 import neyustira.housave.domain.usecase.GetLocationDeleteSummaryUseCase
@@ -24,6 +26,7 @@ import neyustira.housave.domain.usecase.LocationQrScanResolver
 import neyustira.housave.domain.usecase.MoveItemUseCase
 import neyustira.housave.domain.usecase.QrPayloadParser
 import neyustira.housave.domain.usecase.ResolveScanUseCase
+import neyustira.housave.domain.usecase.SaveCategoryUseCase
 import neyustira.housave.domain.usecase.SaveItemUseCase
 import neyustira.housave.domain.usecase.ScheduleExpiryRemindersUseCase
 import neyustira.housave.domain.usecase.SearchItemsAndLocationsUseCase
@@ -231,6 +234,26 @@ object UseCaseModule {
         reminderRepository = reminderRepository,
         preferencesRepository = preferencesRepository,
         reminderWorkScheduler = reminderWorkScheduler,
+        logger = logger
+    )
+
+    @Provides
+    fun provideSaveCategoryUseCase(
+        categoryRepository: CategoryRepository,
+        logger: AppLogger
+    ): SaveCategoryUseCase = SaveCategoryUseCase(
+        categoryRepository = categoryRepository,
+        logger = logger
+    )
+
+    @Provides
+    fun provideDeleteCategoryUseCase(
+        categoryRepository: CategoryRepository,
+        transactionRunner: TransactionRunner,
+        logger: AppLogger
+    ): DeleteCategoryUseCase = DeleteCategoryUseCase(
+        categoryRepository = categoryRepository,
+        transactionRunner = transactionRunner,
         logger = logger
     )
 }

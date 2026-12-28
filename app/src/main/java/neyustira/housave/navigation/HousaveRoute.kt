@@ -22,6 +22,9 @@ data class HomeRoute(val focusSearch: Boolean = false)
 data object ProfileRoute
 
 @Serializable
+data object CategoryManagerRoute
+
+@Serializable
 data class RestockAndExpiryRoute(val initialTab: Int = 0)
 
 @Serializable

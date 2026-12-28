@@ -432,4 +432,92 @@
     <string name="widget_add_item_cd">Add new item</string>
     <string name="widget_scan_qr_cd">Scan location QR code</string>
     <string name="widget_empty_pinned">Pin key items from their detail page to see them here.</string>
+
+    <!-- Profile & Settings -->
+    <string name="profile_backup_section_title">Local Backup &amp; Restore</string>
+    <string name="profile_backup_card_subtitle">Export your database and item photos into one local ZIP file.</string>
+    <string name="profile_backup_last_date">Last backup: %1$s</string>
+    <string name="profile_backup_never">No backup yet</string>
+    <string name="profile_backup_export">Export Backup (.zip)</string>
+    <string name="profile_backup_exporting">Exporting backup...</string>
+    <string name="profile_backup_restore">Restore Backup (.zip)</string>
+    <string name="profile_backup_restoring">Restoring backup...</string>
+    <string name="profile_backup_export_success">Backup saved (%1$s, %2$d items).</string>
+    <string name="profile_backup_history_title">Backup History</string>
+    <string name="profile_backup_history_empty">No backups or restores recorded yet.</string>
+    <string name="profile_backup_action_backup">Backup</string>
+    <string name="profile_backup_action_restore">Restore</string>
+    <string name="profile_backup_status_success">Success</string>
+    <string name="profile_backup_status_failed">Failed</string>
+    <string name="profile_backup_status_in_progress">In Progress</string>
+    <plurals name="profile_backup_item_count">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
+    <string name="profile_backup_meta_row">%1$s, %2$s</string>
+    <string name="profile_backup_error_generic">Backup operation failed. Please try again.</string>
+    <string name="profile_backup_error_invalid_archive">The selected file is not a valid Housave ZIP backup.</string>
+    <string name="profile_backup_error_missing_db">This archive does not contain a Housave database file.</string>
+    <string name="profile_backup_error_corrupted_db">The database inside this backup is damaged or unreadable.</string>
+    <string name="profile_backup_error_checksum">Backup integrity check failed. The file may be corrupted.</string>
+    <string name="profile_backup_error_unsafe_path">Backup rejected because it contains unsafe file paths.</string>
+    <string name="profile_backup_error_io">Could not read or write the selected backup file.</string>
+    <string name="profile_restore_confirm_title">Restore this backup?</string>
+    <string name="profile_restore_confirm_message">Restoring "%1$s" will replace all current locations, items, history, reminders, and photos on this device. Consider exporting a fresh backup first.</string>
+    <string name="profile_restore_confirm_action">Replace &amp; Restore</string>
+    <string name="profile_restore_confirm_cancel">Cancel</string>
+    <string name="profile_restore_restart_title">Restart required</string>
+    <string name="profile_restore_restart_message">Your backup files were restored. Restart Housave now to reload the database, rebuild search, and reschedule expiry reminders.</string>
+    <string name="profile_restore_restart_action">Restart Now</string>
+
+    <string name="profile_org_section_title">Organization &amp; Reminders</string>
+    <string name="profile_manage_categories_title">Manage Categories</string>
+    <string name="profile_manage_categories_desc">Create, edit, or remove custom item categories</string>
+    <string name="profile_reminder_default_title">Default Expiry Reminder</string>
+    <string name="profile_reminder_default_desc">Added to the standard 30, 7, and 1-day alerts at 09:00 AM.</string>
+    <string name="profile_reminder_days_option">%1$d days before</string>
+    <string name="profile_reminder_updated">Default expiry reminder set to %1$d days before.</string>
+
+    <string name="profile_about_section_title">About Housave</string>
+    <string name="profile_about_version_label">Version</string>
+    <string name="profile_about_storage_title">Local-first storage</string>
+    <string name="profile_about_storage_desc">All records and photos stay on this device. No account or cloud server is required.</string>
+
+    <!-- Category Manager -->
+    <string name="category_manager_title">Manage Categories</string>
+    <string name="category_manager_add">Add Category</string>
+    <string name="category_manager_edit_title">Edit Category</string>
+    <string name="category_manager_new_title">New Category</string>
+    <string name="category_manager_name_label">Category name</string>
+    <string name="category_manager_name_placeholder">e.g. Hobby, Pet Supplies, Travel</string>
+    <string name="category_manager_icon_label">Icon</string>
+    <string name="category_manager_color_label">Color</string>
+    <string name="category_manager_save">Save Category</string>
+    <string name="category_manager_cancel">Cancel</string>
+    <string name="category_manager_badge_default">Default</string>
+    <string name="category_manager_badge_custom">Custom</string>
+    <plurals name="category_manager_item_count">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
+    <string name="category_manager_empty_title">No categories found</string>
+    <string name="category_manager_empty_desc">Add a category to group your items more clearly.</string>
+    <string name="category_manager_loading">Loading categories...</string>
+    <string name="category_manager_error_title">Could not load categories</string>
+    <string name="category_manager_error_desc">Reading saved categories failed. Try again.</string>
+    <string name="category_manager_retry">Try Again</string>
+    <string name="category_manager_error_blank">Enter a category name.</string>
+    <string name="category_manager_error_duplicate">A category with this name already exists.</string>
+    <string name="category_manager_error_default_protected">Default categories cannot be deleted.</string>
+    <string name="category_manager_error_generic">Could not save category changes. Try again.</string>
+    <string name="category_manager_delete_title">Delete "%1$s"?</string>
+    <string name="category_manager_delete_message">This custom category will be removed. Any items currently using it will keep their records without a category.</string>
+    <string name="category_manager_delete_confirm">Delete</string>
+    <string name="category_manager_saved_created">Category "%1$s" added.</string>
+    <string name="category_manager_saved_updated">Category "%1$s" updated.</string>
+    <string name="category_manager_deleted">Category "%1$s" removed.</string>
+    <string name="cd_edit_category">Edit %1$s</string>
+    <string name="cd_delete_category">Delete %1$s</string>
+    <string name="cd_select_icon">Select %1$s icon</string>
+    <string name="cd_select_color">Select color %1$s</string>
 </resources>
