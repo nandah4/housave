@@ -1,3 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Housave</string>
+
+    <!-- Navigation & App Shell -->
+    <string name="nav_home">Home</string>
+    <string name="nav_profile">Profile</string>
+    <string name="cd_quick_add">Quick add</string>
+    <string name="cd_navigate_back">Navigate back</string>
+    <string name="cd_expand_section">Expand section</string>
+    <string name="cd_collapse_section">Collapse section</string>
+    <string name="cd_error_icon">Error</string>
+
+    <!-- Quick Action Bottom Sheet -->
+    <string name="quick_action_title">Quick Actions</string>
+    <string name="quick_action_add_item_title">Add Item</string>
+    <string name="quick_action_add_item_desc">Log an item with its photo and exact location</string>
+    <string name="quick_action_scan_qr_title">Scan QR</string>
+    <string name="quick_action_scan_qr_desc">Open a container label to view its contents</string>
+
+    <!-- Shell Placeholders (Day 1) -->
+    <string name="shell_home_empty_title">No items logged yet</string>
+    <string name="shell_home_empty_desc">Tap the plus button below to log your first item or scan a container QR label.</string>
+    <string name="shell_home_empty_action">Quick Add</string>
+    <string name="shell_profile_empty_title">Settings and local backup</string>
+    <string name="shell_profile_empty_desc">Category management, expiry reminder defaults, and local ZIP backup will be connected here.</string>
+    <string name="shell_add_item_pending">Add Item is coming soon.</string>
+    <string name="shell_scan_qr_pending">QR Scanner is coming soon.</string>
 </resources>
