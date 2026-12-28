@@ -109,6 +109,7 @@ class ItemDetailViewModel @Inject constructor(
     private var observingJob: Job? = null
     private val stockUpdateMutex = Mutex()
     private var latestRequestedQuantity: Int? = null
+    private var lastPersistedQuantity: Int? = null
 
     init {
         observeItem()
@@ -165,6 +166,7 @@ class ItemDetailViewModel @Inject constructor(
                             )
                         }
                     } else {
+                        lastPersistedQuantity = itemDetails.item.quantity
                         _uiState.update {
                             it.copy(
                                 isLoading = false,
@@ -222,6 +224,15 @@ class ItemDetailViewModel @Inject constructor(
                     latestRequestedQuantity = null
                 }
                 if (result is AppResult.Error) {
+                    if (latestRequestedQuantity == null) {
+                        val revertQty = lastPersistedQuantity
+                        if (revertQty != null) {
+                            _uiState.update { state ->
+                                val current = state.itemWithDetails ?: return@update state
+                                state.copy(itemWithDetails = current.copy(item = current.item.copy(quantity = revertQty)))
+                            }
+                        }
+                    }
                     _events.send(ItemDetailUiEvent.ShowFeedback(ItemDetailFeedback.STOCK_ERROR))
                 }
             }

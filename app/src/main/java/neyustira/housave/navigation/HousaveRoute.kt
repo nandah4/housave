@@ -16,10 +16,13 @@ data object OnboardingRoute
 data object PersonalizeRoomRoute
 
 @Serializable
-data object HomeRoute
+data class HomeRoute(val focusSearch: Boolean = false)
 
 @Serializable
 data object ProfileRoute
+
+@Serializable
+data class RestockAndExpiryRoute(val initialTab: Int = 0)
 
 @Serializable
 data class LocationDetailRoute(val locationId: String)

@@ -32,7 +32,7 @@ class MainActivity : ComponentActivity() {
             HousaveTheme {
                 val splashState by splashViewModel.uiState.collectAsStateWithLifecycle()
                 val startDestination = when (splashState.destination) {
-                    SplashDestination.HOME -> HomeRoute
+                    SplashDestination.HOME -> HomeRoute()
                     SplashDestination.ONBOARDING -> OnboardingRoute
                     null -> return@HousaveTheme
                 }

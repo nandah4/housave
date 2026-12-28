@@ -19,6 +19,7 @@ import neyustira.housave.domain.usecase.DeleteLocationCascadeUseCase
 import neyustira.housave.domain.usecase.GetLocationDeleteSummaryUseCase
 import neyustira.housave.domain.usecase.MoveItemUseCase
 import neyustira.housave.domain.usecase.SaveItemUseCase
+import neyustira.housave.domain.usecase.SearchItemsAndLocationsUseCase
 import neyustira.housave.domain.usecase.TogglePinItemUseCase
 import neyustira.housave.domain.usecase.UndoMoveItemUseCase
 import neyustira.housave.domain.usecase.UpdateItemStockUseCase
@@ -165,5 +166,14 @@ object UseCaseModule {
         historyRepository = historyRepository,
         transactionRunner = transactionRunner,
         logger = logger
+    )
+
+    @Provides
+    fun provideSearchItemsAndLocationsUseCase(
+        itemRepository: ItemRepository,
+        locationRepository: LocationRepository
+    ): SearchItemsAndLocationsUseCase = SearchItemsAndLocationsUseCase(
+        itemRepository = itemRepository,
+        locationRepository = locationRepository
     )
 }

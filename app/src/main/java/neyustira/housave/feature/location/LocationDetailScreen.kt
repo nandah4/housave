@@ -69,12 +69,10 @@ import kotlinx.coroutines.launch
 import neyustira.housave.R
 import neyustira.housave.core.designsystem.component.HousaveEmptyState
 import neyustira.housave.core.designsystem.component.HousaveErrorState
+import neyustira.housave.core.designsystem.component.HousaveItemCard
 import neyustira.housave.core.designsystem.component.HousaveLoadingState
 import neyustira.housave.core.designsystem.component.HousaveSegmentedControl
-import neyustira.housave.core.designsystem.component.HousaveStatusBadge
-import neyustira.housave.core.designsystem.component.HousaveStatusTone
 import neyustira.housave.core.designsystem.component.HousaveTopAppBar
-import neyustira.housave.core.designsystem.component.LocationAccentBlock
 import neyustira.housave.core.designsystem.component.LocationIconMapper
 import neyustira.housave.core.designsystem.theme.HousaveDimens
 import neyustira.housave.core.designsystem.theme.HousaveRadius
@@ -462,10 +460,9 @@ private fun LocationDetailList(
                         items = subtreeItems,
                         key = { it.item.id }
                     ) { itemWithDetails ->
-                        LocationItemCard(
+                        HousaveItemCard(
                             itemWithDetails = itemWithDetails,
-                            currentLocationId = location.id,
-                            resolvePhotoFile = resolvePhotoFile,
+                            photoFile = resolvePhotoFile(itemWithDetails.item.coverPhotoPath),
                             onClick = { onItemClick(itemWithDetails.item.id) }
                         )
                     }
@@ -718,103 +715,6 @@ private fun SubLocationCard(
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(HousaveDimens.Space20)
             )
-        }
-    }
-}
-
-@Composable
-private fun LocationItemCard(
-    itemWithDetails: ItemWithDetails,
-    currentLocationId: String,
-    resolvePhotoFile: (String?) -> File?,
-    onClick: () -> Unit
-) {
-    val item = itemWithDetails.item
-    val thumbFile = resolvePhotoFile(item.coverPhotoPath)
-    val isNestedItem = item.locationId != currentLocationId
-
-    Surface(
-        shape = RoundedCornerShape(HousaveRadius.Card),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(HousaveDimens.BorderWidth, MaterialTheme.colorScheme.outlineVariant),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(HousaveRadius.Card))
-            .clickable(onClick = onClick)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = HousaveDimens.MinTouchTarget)
-                .padding(HousaveDimens.CardPadding),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (thumbFile != null) {
-                AsyncImage(
-                    model = thumbFile,
-                    contentDescription = stringResource(R.string.cd_item_thumbnail, item.name),
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(HousaveDimens.ThumbnailSize)
-                        .clip(RoundedCornerShape(HousaveRadius.Thumbnail))
-                )
-            } else {
-                Box(
-                    modifier = Modifier
-                        .size(HousaveDimens.ThumbnailSize)
-                        .clip(RoundedCornerShape(HousaveRadius.Thumbnail))
-                        .background(MaterialTheme.colorScheme.surfaceVariant),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Inventory2,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(HousaveDimens.Space24)
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.width(HousaveDimens.Space12))
-
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(HousaveDimens.Space4)
-            ) {
-                Text(
-                    text = item.name,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-
-                if (isNestedItem) {
-                    LocationAccentBlock(
-                        pathText = itemWithDetails.locationFullPath,
-                        accentColor = LocationIconMapper.parseColor(
-                            itemWithDetails.locationColorHex,
-                            MaterialTheme.colorScheme.outline
-                        )
-                    )
-                }
-
-                if (item.isConsumable) {
-                    val qtyLabel = buildString {
-                        append(item.quantity)
-                        if (!item.unit.isNullOrBlank()) {
-                            append(" ")
-                            append(item.unit)
-                        }
-                    }
-                    val tone = when {
-                        item.quantity <= 0 -> HousaveStatusTone.Danger
-                        item.minQuantity != null && item.quantity <= item.minQuantity -> HousaveStatusTone.Warning
-                        else -> HousaveStatusTone.Success
-                    }
-                    HousaveStatusBadge(label = qtyLabel, tone = tone)
-                }
-            }
         }
     }
 }

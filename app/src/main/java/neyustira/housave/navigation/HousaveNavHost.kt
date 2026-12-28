@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -36,6 +35,10 @@ import neyustira.housave.core.designsystem.component.HousaveBottomTab
 import neyustira.housave.core.designsystem.component.HousaveEmptyState
 import neyustira.housave.core.designsystem.component.HousaveTopAppBar
 import neyustira.housave.core.designsystem.component.QuickActionBottomSheet
+import neyustira.housave.feature.home.HomeScreen
+import neyustira.housave.feature.home.HomeViewModel
+import neyustira.housave.feature.home.RestockAndExpiryScreen
+import neyustira.housave.feature.home.RestockAndExpiryViewModel
 import neyustira.housave.feature.item.AddEditItemScreen
 import neyustira.housave.feature.item.AddEditItemViewModel
 import neyustira.housave.feature.item.ItemDetailScreen
@@ -68,7 +71,7 @@ fun HousaveNavHost(
             SplashScreen(
                 viewModel = viewModel,
                 onNavigateToHome = {
-                    navController.navigate(HomeRoute) {
+                    navController.navigate(HomeRoute()) {
                         popUpTo(SplashRoute) { inclusive = true }
                     }
                 },
@@ -94,7 +97,7 @@ fun HousaveNavHost(
                 viewModel = viewModel,
                 onNavigateBack = { navController.popBackStack() },
                 onOnboardingCompleted = {
-                    navController.navigate(HomeRoute) {
+                    navController.navigate(HomeRoute()) {
                         popUpTo(OnboardingRoute) { inclusive = true }
                     }
                 }
@@ -102,9 +105,11 @@ fun HousaveNavHost(
         }
 
         composable<HomeRoute> {
+            val viewModel: HomeViewModel = hiltViewModel()
             MainTabScaffold(
                 navController = navController,
-                selectedTab = HousaveBottomTab.Home
+                selectedTab = HousaveBottomTab.Home,
+                homeViewModel = viewModel
             )
         }
 
@@ -112,6 +117,17 @@ fun HousaveNavHost(
             MainTabScaffold(
                 navController = navController,
                 selectedTab = HousaveBottomTab.Profile
+            )
+        }
+
+        composable<RestockAndExpiryRoute> {
+            val viewModel: RestockAndExpiryViewModel = hiltViewModel()
+            RestockAndExpiryScreen(
+                viewModel = viewModel,
+                onNavigateBack = { navController.popBackStack() },
+                onItemClick = { itemId ->
+                    navController.navigate(ItemDetailRoute(itemId))
+                }
             )
         }
 
@@ -216,7 +232,8 @@ fun HousaveNavHost(
 private fun MainTabScaffold(
     navController: NavHostController,
     selectedTab: HousaveBottomTab,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    homeViewModel: HomeViewModel? = null
 ) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
@@ -257,14 +274,9 @@ private fun MainTabScaffold(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
-            HousaveTopAppBar(
-                title = stringResource(
-                    when (selectedTab) {
-                        HousaveBottomTab.Home -> R.string.nav_home
-                        HousaveBottomTab.Profile -> R.string.nav_profile
-                    }
-                )
-            )
+            if (selectedTab == HousaveBottomTab.Profile) {
+                HousaveTopAppBar(title = stringResource(R.string.nav_profile))
+            }
         },
         bottomBar = {
             HousaveBottomBar(
@@ -275,12 +287,12 @@ private fun MainTabScaffold(
                         HousaveBottomTab.Profile -> currentDestination?.hasRoute<ProfileRoute>() == true
                     }
                     if (!alreadyOnTarget) {
-                        val route = when (targetTab) {
-                            HousaveBottomTab.Home -> HomeRoute
+                        val route: Any = when (targetTab) {
+                            HousaveBottomTab.Home -> HomeRoute()
                             HousaveBottomTab.Profile -> ProfileRoute
                         }
                         navController.navigate(route) {
-                            popUpTo(HomeRoute) { saveState = true }
+                            popUpTo<HomeRoute> { saveState = true }
                             launchSingleTop = true
                             restoreState = true
                         }
@@ -298,13 +310,24 @@ private fun MainTabScaffold(
         ) {
             when (selectedTab) {
                 HousaveBottomTab.Home -> {
-                    HousaveEmptyState(
-                        icon = Icons.Outlined.Inventory2,
-                        title = stringResource(R.string.shell_home_empty_title),
-                        description = stringResource(R.string.shell_home_empty_desc),
-                        actionLabel = stringResource(R.string.shell_home_empty_action),
-                        onAction = { showQuickActions = true }
-                    )
+                    if (homeViewModel != null) {
+                        HomeScreen(
+                            viewModel = homeViewModel,
+                            snackbarHostState = snackbarHostState,
+                            onLocationClick = { locationId ->
+                                navController.navigate(LocationDetailRoute(locationId))
+                            },
+                            onItemClick = { itemId ->
+                                navController.navigate(ItemDetailRoute(itemId))
+                            },
+                            onOpenRestock = { initialTab ->
+                                navController.navigate(RestockAndExpiryRoute(initialTab))
+                            },
+                            onAddItemClick = {
+                                navController.navigate(AddEditItemRoute())
+                            }
+                        )
+                    }
                 }
 
                 HousaveBottomTab.Profile -> {

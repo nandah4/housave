@@ -83,11 +83,12 @@ import neyustira.housave.core.designsystem.component.HousaveEmptyState
 import neyustira.housave.core.designsystem.component.HousaveErrorState
 import neyustira.housave.core.designsystem.component.HousaveLoadingState
 import neyustira.housave.core.designsystem.component.HousaveStatusBadge
-import neyustira.housave.core.designsystem.component.HousaveStatusTone
 import neyustira.housave.core.designsystem.component.HousaveTopAppBar
 import neyustira.housave.core.designsystem.component.LocationAccentBlock
 import neyustira.housave.core.designsystem.component.LocationIconMapper
 import neyustira.housave.core.designsystem.component.QuantityStepper
+import neyustira.housave.core.designsystem.component.resolveItemExpiryBadge
+import neyustira.housave.core.designsystem.component.resolveItemStockBadge
 import neyustira.housave.core.designsystem.theme.HousaveDimens
 import neyustira.housave.core.designsystem.theme.HousaveRadius
 import neyustira.housave.core.designsystem.theme.HousaveTheme
@@ -434,15 +435,16 @@ private fun ItemDetailBody(
                     }
 
                     if (item.isConsumable) {
-                        val (stockLabel, stockTone) = resolveStockStatus(item)
-                        HousaveStatusBadge(label = stockLabel, tone = stockTone)
+                        resolveItemStockBadge(item = item, compactCount = false)?.let { badge ->
+                            HousaveStatusBadge(label = badge.label, tone = badge.tone)
+                        }
                     }
 
-                    item.expiryDate?.let { expiryMs ->
-                        val (expiryLabel, expiryTone) = resolveExpiryStatus(expiryMs)
-                        if (expiryLabel != null && expiryTone != null) {
-                            HousaveStatusBadge(label = expiryLabel, tone = expiryTone)
-                        }
+                    resolveItemExpiryBadge(
+                        expiryDateUtcEpochMs = item.expiryDate,
+                        compact = false
+                    )?.let { badge ->
+                        HousaveStatusBadge(label = badge.label, tone = badge.tone)
                     }
                 }
             }
@@ -1009,32 +1011,6 @@ private fun RelativeTime.asDisplayString(): String = when (this) {
     RelativeTime.Yesterday -> stringResource(R.string.time_yesterday)
     is RelativeTime.DaysAgo -> pluralStringResource(R.plurals.time_days_ago, days, days)
     is RelativeTime.FormattedDate -> text
-}
-
-@Composable
-private fun resolveStockStatus(item: Item): Pair<String, HousaveStatusTone> {
-    return when {
-        item.quantity <= 0 -> {
-            stringResource(R.string.item_detail_status_out_of_stock) to HousaveStatusTone.Danger
-        }
-        item.minQuantity != null && item.quantity <= item.minQuantity -> {
-            stringResource(R.string.item_detail_status_low_stock) to HousaveStatusTone.Warning
-        }
-        else -> {
-            stringResource(R.string.item_detail_status_in_stock) to HousaveStatusTone.Success
-        }
-    }
-}
-
-@Composable
-private fun resolveExpiryStatus(expiryEpochMs: Long): Pair<String?, HousaveStatusTone?> {
-    val days = DateFormatter.daysUntilUtc(expiryEpochMs)
-    return when {
-        days < 0 -> stringResource(R.string.item_detail_status_expired) to HousaveStatusTone.Danger
-        days == 0L -> stringResource(R.string.item_detail_status_expires_today) to HousaveStatusTone.Danger
-        days <= 30L -> stringResource(R.string.item_detail_status_expires_in, days.toInt()) to HousaveStatusTone.Warning
-        else -> null to null
-    }
 }
 
 private fun feedbackText(context: android.content.Context, feedback: ItemDetailFeedback): String =

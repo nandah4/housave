@@ -302,4 +302,85 @@
         <item quantity="one">%1$d day ago</item>
         <item quantity="other">%1$d days ago</item>
     </plurals>
+
+    <!-- Shared Item Card & Status Badges -->
+    <string name="item_card_move">Move</string>
+    <string name="item_card_pinned_badge">Pinned</string>
+    <string name="item_status_qty_format">%1$d %2$s</string>
+    <string name="item_status_out_of_stock_short">Out</string>
+    <string name="item_status_low_qty_format">%1$d left</string>
+    <string name="item_status_expires_in_short">%1$dd left</string>
+    <string name="cd_filter_button">Filter and sort items</string>
+    <string name="cd_filter_active_dot">Active filters applied</string>
+    <string name="cd_remove_filter">Remove filter %1$s</string>
+
+    <!-- Home Screen -->
+    <string name="home_search_placeholder">Search items, locations, or categories</string>
+    <string name="home_pinned_section">Pinned Essentials</string>
+    <string name="home_restock_card_title">Restock &amp; Expiry</string>
+    <string name="home_restock_card_all_clear">All supplies are stocked and up to date</string>
+    <string name="home_restock_summary_both">%1$s, %2$s</string>
+    <plurals name="home_need_restock_count">
+        <item quantity="one">%1$d needs restock</item>
+        <item quantity="other">%1$d need restock</item>
+    </plurals>
+    <plurals name="home_expiring_count">
+        <item quantity="one">%1$d expiring soon</item>
+        <item quantity="other">%1$d expiring soon</item>
+    </plurals>
+    <string name="home_tab_locations">Locations</string>
+    <string name="home_tab_stuffs">Stuffs</string>
+    <string name="home_matching_locations_section">Locations</string>
+    <string name="home_matching_stuffs_section">Stuffs</string>
+    <string name="home_filter_clear_all">Clear all</string>
+    <string name="home_loading">Loading your home...</string>
+    <string name="home_error_title">Could not load your home</string>
+    <string name="home_error_desc">Something went wrong while reading local storage. Try again.</string>
+    <string name="home_empty_locations_title">No rooms set up yet</string>
+    <string name="home_empty_locations_desc">Add your first item to create a room or container inside the location picker.</string>
+    <string name="home_empty_items_title">No items logged yet</string>
+    <string name="home_empty_items_desc">Tap the plus button below to save an item with its photo and exact location.</string>
+    <string name="home_empty_items_action">Add Item</string>
+    <string name="home_empty_search_title">No matches found</string>
+    <string name="home_empty_search_desc">Try a different keyword or clear the search to browse your home.</string>
+    <string name="home_empty_search_action">Clear Search</string>
+    <string name="home_empty_filtered_title">No items match these filters</string>
+    <string name="home_empty_filtered_desc">Adjust or reset your filters to see saved items again.</string>
+    <string name="home_empty_filtered_action">Clear Filters</string>
+
+    <!-- Filter & Sort Bottom Sheet -->
+    <string name="filter_sheet_title">Filter &amp; Sort</string>
+    <string name="filter_section_sort">Sort by</string>
+    <string name="filter_sort_recent">Recently updated</string>
+    <string name="filter_sort_name_asc">Name (A to Z)</string>
+    <string name="filter_sort_expiry">Expiry soonest</string>
+    <string name="filter_sort_qty">Quantity low to high</string>
+    <string name="filter_section_stock">Stock status</string>
+    <string name="filter_stock_all">All</string>
+    <string name="filter_stock_need_restock">Need restock</string>
+    <string name="filter_stock_out">Out of stock</string>
+    <string name="filter_stock_low">Low stock</string>
+    <string name="filter_stock_in">In stock</string>
+    <string name="filter_section_expiry">Expiry status</string>
+    <string name="filter_expiry_all">All</string>
+    <string name="filter_expiry_expired">Expired</string>
+    <string name="filter_expiry_7d">Expiring in 7d</string>
+    <string name="filter_expiry_30d">Expiring in 30d</string>
+    <string name="filter_expiry_none">No expiry date</string>
+    <string name="filter_section_categories">Categories</string>
+    <string name="filter_consumables_only">Consumables only</string>
+    <string name="filter_reset">Reset</string>
+    <string name="filter_apply">Apply Filters</string>
+
+    <!-- Restock & Expiry Screen -->
+    <string name="restock_title">Restock &amp; Expiry</string>
+    <string name="restock_tab_need_to_buy">Need to Buy</string>
+    <string name="restock_tab_expiring">Expiring Soon</string>
+    <string name="restock_loading">Checking supplies...</string>
+    <string name="restock_error_title">Could not load supplies</string>
+    <string name="restock_error_desc">Reading from local storage failed. Try again.</string>
+    <string name="restock_empty_buy_title">Nothing to restock</string>
+    <string name="restock_empty_buy_desc">Consumables drop here when stock hits zero or reaches their minimum quantity.</string>
+    <string name="restock_empty_expiring_title">No items expiring soon</string>
+    <string name="restock_empty_expiring_desc">Items with expiry dates within the next 30 days or past due appear here.</string>
 </resources>
