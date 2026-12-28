@@ -139,7 +139,10 @@ fun PersonalizeRoomScreenContent(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = HousaveDimens.ScreenHorizontalPadding)
+                .padding(
+                    horizontal = HousaveDimens.ScreenHorizontalPadding,
+                    vertical = HousaveDimens.Space20
+                )
         ) {
             Text(
                 text = stringResource(R.string.personalize_title),

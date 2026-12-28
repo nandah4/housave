@@ -132,7 +132,7 @@
     <string name="location_detail_empty_items_title">No items in this location</string>
     <string name="location_detail_empty_items_desc">Items placed here or inside its sub-locations will appear in this list.</string>
     <string name="location_detail_sub_count_zero">No sub-locations</string>
-    <string name="location_detail_item_count_zero">No items</string>
+    <string name="location_detail_item_count_zero">no items</string>
     <string name="location_detail_item_pending">Item details are coming soon.</string>
     <string name="location_detail_notes_label">Notes</string>
     <string name="location_detail_created_snackbar">Location "%1$s" created.</string>
