@@ -526,11 +526,11 @@ private fun BreadcrumbBar(
                 onClick = { onSegmentClick(id) },
                 enabled = !isCurrent,
                 shape = RoundedCornerShape(HousaveRadius.SmallControl),
-                color = if (isCurrent) {
-                    MaterialTheme.colorScheme.primaryContainer
-                } else {
-                    MaterialTheme.colorScheme.surface
-                },
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(
+                    width = HousaveDimens.BorderWidth,
+                    color = MaterialTheme.colorScheme.outline
+                ),
                 modifier = Modifier.heightIn(min = HousaveDimens.MinTouchTarget)
             ) {
                 Box(
@@ -543,7 +543,7 @@ private fun BreadcrumbBar(
                             fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Medium
                         ),
                         color = if (isCurrent) {
-                            MaterialTheme.colorScheme.onPrimaryContainer
+                            MaterialTheme.colorScheme.onSurface
                         } else {
                             MaterialTheme.colorScheme.primary
                         },
