@@ -1,12 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="housave_primary">#4E342E</color>
-    <color name="housave_primary_dark">#3E2723</color>
-    <color name="housave_primary_container">#F1F1F4</color>
     <color name="housave_background">#F4F4F5</color>
-    <color name="housave_surface">#FFFFFF</color>
-    <color name="housave_surface_variant">#EAEAEF</color>
-    <color name="housave_border_subtle">#E4E4E7</color>
-    <color name="housave_text_primary">#18181B</color>
-    <color name="housave_text_secondary">#63636B</color>
 </resources>
