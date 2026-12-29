@@ -1,6 +1,7 @@
 package neyustira.housave.core.designsystem.component
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -183,7 +184,9 @@ fun HousaveCompactOutlinedButton(
 private fun HousaveButtonsPreview() {
     HousaveTheme {
         Column(
-            modifier = Modifier.padding(HousaveDimens.Space16),
+            modifier = Modifier
+                .background(MaterialTheme.colorScheme.background)
+                .padding(HousaveDimens.Space16),
             verticalArrangement = Arrangement.spacedBy(HousaveDimens.Space12)
         ) {
             HousavePrimaryButton(

@@ -1,26 +1,30 @@
 package neyustira.housave.core.designsystem.component
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -30,9 +34,9 @@ import neyustira.housave.core.designsystem.theme.HousaveRadius
 import neyustira.housave.core.designsystem.theme.HousaveTheme
 
 /**
- * Pill-shaped segmented switch for toggling peer views such as Locations vs Stuffs.
- * Only the active thumb uses a light 1dp elevation to clearly separate the selected tab
- * from the flat warm-neutral track.
+ * Compact rounded segmented control for toggling peer views such as Locations vs Stuffs.
+ * Draws a sleek 36dp thumb inside a 42dp track while preserving a 48dp vertical touch target
+ * and Role.Tab accessibility semantics.
  */
 @Composable
 fun HousaveSegmentedControl(
@@ -43,51 +47,81 @@ fun HousaveSegmentedControl(
 ) {
     if (options.isEmpty()) return
 
-    Row(
+    val trackShape = RoundedCornerShape(HousaveRadius.SegmentedTrack)
+    val thumbShape = RoundedCornerShape(HousaveRadius.SegmentedThumb)
+    val trackHeight = HousaveDimens.SegmentedTabHeight + (HousaveDimens.SegmentedTrackPadding * 2)
+
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .selectableGroup()
-            .clip(RoundedCornerShape(HousaveRadius.SegmentedTrack))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .padding(HousaveDimens.Space4),
-        horizontalArrangement = Arrangement.spacedBy(HousaveDimens.Space4),
-        verticalAlignment = Alignment.CenterVertically
+            .heightIn(min = HousaveDimens.MinTouchTarget),
+        contentAlignment = Alignment.Center
     ) {
-        options.forEachIndexed { index, label ->
-            val isSelected = index == selectedIndex
-            val thumbShape = RoundedCornerShape(HousaveRadius.SegmentedThumb)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(trackHeight)
+                .clip(trackShape)
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+        )
 
-            Surface(
-                selected = isSelected,
-                onClick = { onOptionSelected(index) },
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = HousaveDimens.MinTouchTarget)
-                    .semantics { role = Role.Tab },
-                shape = thumbShape,
-                color = if (isSelected) MaterialTheme.colorScheme.surface else Color.Transparent,
-                shadowElevation = if (isSelected) 1.dp else 0.dp
-            ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .selectableGroup()
+                .padding(horizontal = HousaveDimens.SegmentedTrackPadding),
+            horizontalArrangement = Arrangement.spacedBy(HousaveDimens.SegmentedTrackPadding),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            options.forEachIndexed { index, label ->
+                val isSelected = index == selectedIndex
+                val interactionSource = remember { MutableInteractionSource() }
+
                 Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier.padding(
-                        horizontal = HousaveDimens.Space12,
-                        vertical = HousaveDimens.Space8
-                    )
-                ) {
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = HousaveDimens.MinTouchTarget)
+                        .selectable(
+                            selected = isSelected,
+                            role = Role.Tab,
+                            interactionSource = interactionSource,
+                            indication = null,
+                            onClick = { onOptionSelected(index) }
                         ),
-                        color = if (isSelected) {
-                            MaterialTheme.colorScheme.onSurface
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    contentAlignment = Alignment.Center
+                ) {
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(HousaveDimens.SegmentedTabHeight)
+                            .clip(thumbShape)
+                            .indication(
+                                interactionSource = interactionSource,
+                                indication = ripple()
+                            ),
+                        shape = thumbShape,
+                        color = if (isSelected) MaterialTheme.colorScheme.surface else Color.Transparent,
+                        shadowElevation = if (isSelected) 1.dp else 0.dp
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.padding(horizontal = HousaveDimens.Space12)
+                        ) {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
+                                ),
+                                color = if (isSelected) {
+                                    MaterialTheme.colorScheme.onSurface
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -99,7 +133,9 @@ fun HousaveSegmentedControl(
 private fun HousaveSegmentedControlPreview() {
     HousaveTheme {
         Column(
-            modifier = Modifier.padding(HousaveDimens.Space16),
+            modifier = Modifier
+                .background(MaterialTheme.colorScheme.background)
+                .padding(HousaveDimens.Space16),
             verticalArrangement = Arrangement.spacedBy(HousaveDimens.Space12)
         ) {
             HousaveSegmentedControl(

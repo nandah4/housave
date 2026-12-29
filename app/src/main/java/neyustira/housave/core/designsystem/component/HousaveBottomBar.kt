@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
@@ -22,6 +21,7 @@ import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -35,7 +35,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import neyustira.housave.R
 import neyustira.housave.core.designsystem.theme.HousaveDimens
 import neyustira.housave.core.designsystem.theme.HousaveTheme
@@ -46,8 +45,8 @@ enum class HousaveBottomTab {
 }
 
 /**
- * Primary 3-slot bottom bar: Home, elevated Deep Brown quick-add (+) button, and Profile.
- * Only the center (+) action uses light elevation to keep thumb reach focused on logging.
+ * Primary 3-slot bottom bar: Home, unboxed Deep Brown quick-add (+) action, and Profile.
+ * Uses a flat white surface with a 1dp hairline divider for a sleek, uncluttered bar.
  */
 @Composable
 fun HousaveBottomBar(
@@ -87,21 +86,16 @@ fun HousaveBottomBar(
                     modifier = Modifier.weight(1f),
                     contentAlignment = Alignment.Center
                 ) {
-                    Surface(
+                    IconButton(
                         onClick = onQuickAddClick,
-                        modifier = Modifier.size(HousaveDimens.CenterActionButtonSize),
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                        shadowElevation = 4.dp
+                        modifier = Modifier.size(HousaveDimens.CenterActionButtonSize)
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Rounded.Add,
-                                contentDescription = stringResource(R.string.cd_quick_add),
-                                modifier = Modifier.size(HousaveDimens.Space24)
-                            )
-                        }
+                        Icon(
+                            imageVector = Icons.Rounded.Add,
+                            contentDescription = stringResource(R.string.cd_quick_add),
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(HousaveDimens.CenterActionIconSize)
+                        )
                     }
                 }
 

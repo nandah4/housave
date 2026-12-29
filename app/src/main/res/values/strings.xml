@@ -434,6 +434,8 @@
     <string name="widget_empty_pinned">Pin key items from their detail page to see them here.</string>
 
     <!-- Profile & Settings -->
+    <string name="profile_group_backup_data">Backup &amp; Data</string>
+    <string name="profile_group_about">About</string>
     <string name="profile_backup_section_title">Local Backup &amp; Restore</string>
     <string name="profile_backup_card_subtitle">Export your database and item photos into one local ZIP file.</string>
     <string name="profile_backup_last_date">Last backup: %1$s</string>
@@ -445,6 +447,11 @@
     <string name="profile_backup_export_success">Backup saved (%1$s, %2$d items).</string>
     <string name="profile_backup_history_title">Backup History</string>
     <string name="profile_backup_history_empty">No backups or restores recorded yet.</string>
+    <string name="profile_backup_records_empty">No records yet</string>
+    <plurals name="profile_backup_record_count">
+        <item quantity="one">%1$d record</item>
+        <item quantity="other">%1$d records</item>
+    </plurals>
     <string name="profile_backup_action_backup">Backup</string>
     <string name="profile_backup_action_restore">Restore</string>
     <string name="profile_backup_status_success">Success</string>
@@ -480,6 +487,8 @@
 
     <string name="profile_about_section_title">About Housave</string>
     <string name="profile_about_version_label">Version</string>
+    <string name="profile_about_version_short">v%1$s</string>
+    <string name="profile_about_version_full">Version %1$s</string>
     <string name="profile_about_storage_title">Local-first storage</string>
     <string name="profile_about_storage_desc">All records and photos stay on this device. No account or cloud server is required.</string>
 

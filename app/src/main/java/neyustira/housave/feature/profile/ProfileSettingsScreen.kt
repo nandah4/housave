@@ -8,24 +8,28 @@ import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
@@ -36,16 +40,19 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material.icons.outlined.Storage
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -56,9 +63,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -78,6 +90,18 @@ import neyustira.housave.domain.model.BackupProvider
 import neyustira.housave.domain.model.BackupStatus
 import java.util.Locale
 import kotlin.system.exitProcess
+
+private enum class ProfileSheet {
+    BACKUP_RESTORE,
+    BACKUP_HISTORY,
+    EXPIRY_REMINDER,
+    ABOUT
+}
+
+private val SETTINGS_ICON_BOX_SIZE = 40.dp
+private val SETTINGS_ROW_MIN_HEIGHT = 64.dp
+private val SETTINGS_DIVIDER_INSET = 66.dp
+private val ABOUT_LOGO_SIZE = 88.dp
 
 @Composable
 fun ProfileSettingsScreen(
@@ -164,7 +188,7 @@ fun ProfileSettingsScreen(
     )
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileSettingsContent(
     uiState: ProfileSettingsUiState,
@@ -176,297 +200,156 @@ fun ProfileSettingsContent(
     onRestartNowClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var activeSheet by rememberSaveable { mutableStateOf<ProfileSheet?>(null) }
+    var wasExporting by remember { mutableStateOf(false) }
+    var wasRestoring by remember { mutableStateOf(false) }
+
+    LaunchedEffect(uiState.isExporting) {
+        if (wasExporting && !uiState.isExporting && activeSheet == ProfileSheet.BACKUP_RESTORE) {
+            activeSheet = null
+        }
+        wasExporting = uiState.isExporting
+    }
+
+    LaunchedEffect(uiState.isRestoring, uiState.showRestartRequiredDialog) {
+        if (uiState.showRestartRequiredDialog) {
+            activeSheet = null
+        } else if (wasRestoring && !uiState.isRestoring && activeSheet == ProfileSheet.BACKUP_RESTORE) {
+            activeSheet = null
+        }
+        wasRestoring = uiState.isRestoring
+    }
+
+    val backupRowSubtitle = when {
+        uiState.isExporting -> stringResource(R.string.profile_backup_exporting)
+        uiState.isRestoring -> stringResource(R.string.profile_backup_restoring)
+        uiState.lastBackupAt != null -> stringResource(
+            R.string.profile_backup_last_date,
+            DateFormatter.formatDateLocal(uiState.lastBackupAt)
+        )
+        else -> stringResource(R.string.profile_backup_never)
+    }
+
+    val historyRowSubtitle = if (uiState.recentLogs.isEmpty()) {
+        stringResource(R.string.profile_backup_records_empty)
+    } else {
+        pluralStringResource(
+            R.plurals.profile_backup_record_count,
+            uiState.recentLogs.size,
+            uiState.recentLogs.size
+        )
+    }
+
+    val reminderRowSubtitle = stringResource(
+        R.string.profile_reminder_days_option,
+        uiState.defaultReminderDays
+    )
+
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             horizontal = HousaveDimens.ScreenHorizontalPadding,
             vertical = HousaveDimens.Space16
         ),
-        verticalArrangement = Arrangement.spacedBy(HousaveDimens.Space16)
+        verticalArrangement = Arrangement.spacedBy(HousaveDimens.Space20)
     ) {
-        item(key = "section_backup") {
-            BackupRestoreCard(
-                lastBackupAt = uiState.lastBackupAt,
-                isExporting = uiState.isExporting,
-                isRestoring = uiState.isRestoring,
-                onExportClick = onExportClick,
-                onRestoreClick = onRestoreClick
-            )
+        item(key = "group_backup_data") {
+            SettingsGroupSection(
+                title = stringResource(R.string.profile_group_backup_data)
+            ) {
+                SettingsRow(
+                    icon = Icons.Outlined.Archive,
+                    title = stringResource(R.string.profile_backup_section_title),
+                    subtitle = backupRowSubtitle,
+                    onClick = { activeSheet = ProfileSheet.BACKUP_RESTORE }
+                )
+                InsetHairlineDivider()
+                SettingsRow(
+                    icon = Icons.Outlined.History,
+                    title = stringResource(R.string.profile_backup_history_title),
+                    subtitle = historyRowSubtitle,
+                    onClick = { activeSheet = ProfileSheet.BACKUP_HISTORY }
+                )
+            }
         }
 
-        item(key = "section_history_header") {
-            Text(
-                text = stringResource(R.string.profile_backup_history_title),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = HousaveDimens.Space4)
-            )
+        item(key = "group_org_reminders") {
+            SettingsGroupSection(
+                title = stringResource(R.string.profile_org_section_title)
+            ) {
+                SettingsRow(
+                    icon = Icons.Outlined.Category,
+                    title = stringResource(R.string.profile_manage_categories_title),
+                    subtitle = stringResource(R.string.profile_manage_categories_desc),
+                    onClick = onManageCategoriesClick
+                )
+                InsetHairlineDivider()
+                SettingsRow(
+                    icon = Icons.Outlined.NotificationsActive,
+                    title = stringResource(R.string.profile_reminder_default_title),
+                    subtitle = reminderRowSubtitle,
+                    onClick = { activeSheet = ProfileSheet.EXPIRY_REMINDER }
+                )
+            }
         }
 
-        if (uiState.recentLogs.isEmpty()) {
-            item(key = "section_history_empty") {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(HousaveRadius.Card),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(
-                        width = HousaveDimens.BorderWidth,
-                        color = MaterialTheme.colorScheme.outline
-                    )
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(HousaveDimens.CardPadding),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.History,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(HousaveDimens.Space20)
-                        )
-                        Spacer(modifier = Modifier.width(HousaveDimens.Space12))
-                        Text(
-                            text = stringResource(R.string.profile_backup_history_empty),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+        item(key = "group_about") {
+            SettingsGroupSection(
+                title = stringResource(R.string.profile_group_about)
+            ) {
+                SettingsRow(
+                    icon = Icons.Outlined.Info,
+                    title = stringResource(R.string.profile_about_section_title),
+                    trailingValue = stringResource(R.string.profile_about_version_short, appVersion),
+                    onClick = { activeSheet = ProfileSheet.ABOUT }
+                )
+            }
+        }
+    }
+
+    val currentSheet = activeSheet
+    if (currentSheet != null) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ModalBottomSheet(
+            onDismissRequest = {
+                val busy = currentSheet == ProfileSheet.BACKUP_RESTORE &&
+                    (uiState.isExporting || uiState.isRestoring)
+                if (!busy) {
+                    activeSheet = null
                 }
-            }
-        } else {
-            items(
-                items = uiState.recentLogs,
-                key = { it.id }
-            ) { log ->
-                BackupLogRow(log = log)
-            }
-        }
-
-        item(key = "section_org") {
-            Column(verticalArrangement = Arrangement.spacedBy(HousaveDimens.Space10)) {
-                Text(
-                    text = stringResource(R.string.profile_org_section_title),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = HousaveDimens.Space4)
+            },
+            sheetState = sheetState,
+            shape = RoundedCornerShape(
+                topStart = HousaveRadius.Card,
+                topEnd = HousaveRadius.Card
+            ),
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ) {
+            when (currentSheet) {
+                ProfileSheet.BACKUP_RESTORE -> BackupRestoreSheetContent(
+                    lastBackupAt = uiState.lastBackupAt,
+                    isExporting = uiState.isExporting,
+                    isRestoring = uiState.isRestoring,
+                    onExportClick = onExportClick,
+                    onRestoreClick = onRestoreClick
                 )
 
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(HousaveRadius.Card),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(
-                        width = HousaveDimens.BorderWidth,
-                        color = MaterialTheme.colorScheme.outline
-                    )
-                ) {
-                    Column {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable(onClick = onManageCategoriesClick)
-                                .padding(HousaveDimens.CardPadding),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(40.dp)
-                                    .clip(RoundedCornerShape(HousaveRadius.Input))
-                                    .background(MaterialTheme.colorScheme.primaryContainer),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Category,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(HousaveDimens.Space20)
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(HousaveDimens.Space12))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = stringResource(R.string.profile_manage_categories_title),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Spacer(modifier = Modifier.height(HousaveDimens.Space2))
-                                Text(
-                                    text = stringResource(R.string.profile_manage_categories_desc),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-
-                        HorizontalDivider(
-                            thickness = HousaveDimens.BorderWidth,
-                            color = MaterialTheme.colorScheme.outlineVariant
-                        )
-
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(HousaveDimens.CardPadding)
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(40.dp)
-                                        .clip(RoundedCornerShape(HousaveRadius.Input))
-                                        .background(MaterialTheme.colorScheme.primaryContainer),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.NotificationsActive,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(HousaveDimens.Space20)
-                                    )
-                                }
-                                Spacer(modifier = Modifier.width(HousaveDimens.Space12))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = stringResource(R.string.profile_reminder_default_title),
-                                        style = MaterialTheme.typography.titleSmall,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                    Spacer(modifier = Modifier.height(HousaveDimens.Space2))
-                                    Text(
-                                        text = stringResource(R.string.profile_reminder_default_desc),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-
-                            Spacer(modifier = Modifier.height(HousaveDimens.Space12))
-
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(HousaveDimens.Space8),
-                                verticalArrangement = Arrangement.spacedBy(HousaveDimens.Space4)
-                            ) {
-                                ProfileSettingsViewModel.REMINDER_DAY_OPTIONS.forEach { days ->
-                                    val selected = uiState.defaultReminderDays == days
-                                    FilterChip(
-                                        selected = selected,
-                                        onClick = {
-                                            onAction(
-                                                ProfileSettingsAction.UpdateDefaultReminderDays(days)
-                                            )
-                                        },
-                                        label = {
-                                            Text(
-                                                text = stringResource(
-                                                    R.string.profile_reminder_days_option,
-                                                    days
-                                                ),
-                                                style = MaterialTheme.typography.labelMedium
-                                            )
-                                        },
-                                        colors = FilterChipDefaults.filterChipColors(
-                                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-                                        ),
-                                        border = FilterChipDefaults.filterChipBorder(
-                                            enabled = true,
-                                            selected = selected,
-                                            borderColor = MaterialTheme.colorScheme.outline,
-                                            selectedBorderColor = MaterialTheme.colorScheme.primary
-                                        ),
-                                        modifier = Modifier.height(HousaveDimens.MinTouchTarget)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        item(key = "section_about") {
-            Column(verticalArrangement = Arrangement.spacedBy(HousaveDimens.Space10)) {
-                Text(
-                    text = stringResource(R.string.profile_about_section_title),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = HousaveDimens.Space4)
+                ProfileSheet.BACKUP_HISTORY -> BackupHistorySheetContent(
+                    logs = uiState.recentLogs
                 )
 
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(HousaveRadius.Card),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(
-                        width = HousaveDimens.BorderWidth,
-                        color = MaterialTheme.colorScheme.outline
-                    )
-                ) {
-                    Column(modifier = Modifier.padding(HousaveDimens.CardPadding)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Info,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(HousaveDimens.Space20)
-                            )
-                            Spacer(modifier = Modifier.width(HousaveDimens.Space12))
-                            Text(
-                                text = stringResource(R.string.profile_about_version_label),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Text(
-                                text = appVersion,
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(HousaveDimens.Space12))
-                        HorizontalDivider(
-                            thickness = HousaveDimens.BorderWidth,
-                            color = MaterialTheme.colorScheme.outlineVariant
-                        )
-                        Spacer(modifier = Modifier.height(HousaveDimens.Space12))
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.Top
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Storage,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(HousaveDimens.Space20)
-                            )
-                            Spacer(modifier = Modifier.width(HousaveDimens.Space12))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = stringResource(R.string.profile_about_storage_title),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Spacer(modifier = Modifier.height(HousaveDimens.Space2))
-                                Text(
-                                    text = stringResource(R.string.profile_about_storage_desc),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
+                ProfileSheet.EXPIRY_REMINDER -> ExpiryReminderSheetContent(
+                    selectedDays = uiState.defaultReminderDays,
+                    onSelectDays = { days ->
+                        onAction(ProfileSettingsAction.UpdateDefaultReminderDays(days))
+                        activeSheet = null
                     }
-                }
+                )
+
+                ProfileSheet.ABOUT -> AboutSheetContent(
+                    appVersion = appVersion
+                )
             }
         }
     }
@@ -497,7 +380,7 @@ fun ProfileSettingsContent(
                 TextButton(
                     onClick = { onAction(ProfileSettingsAction.DismissRestoreConfirmDialog) },
                     enabled = !uiState.isRestoring,
-                    modifier = Modifier.height(HousaveDimens.MinTouchTarget)
+                    modifier = Modifier.heightIn(min = HousaveDimens.MinTouchTarget)
                 ) {
                     Text(
                         text = stringResource(R.string.profile_restore_confirm_cancel),
@@ -509,7 +392,7 @@ fun ProfileSettingsContent(
                 TextButton(
                     onClick = { onAction(ProfileSettingsAction.ConfirmRestore) },
                     enabled = !uiState.isRestoring,
-                    modifier = Modifier.height(HousaveDimens.MinTouchTarget)
+                    modifier = Modifier.heightIn(min = HousaveDimens.MinTouchTarget)
                 ) {
                     Text(
                         text = stringResource(R.string.profile_restore_confirm_action),
@@ -553,7 +436,114 @@ fun ProfileSettingsContent(
 }
 
 @Composable
-private fun BackupRestoreCard(
+private fun SettingsGroupSection(
+    title: String,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(HousaveDimens.Space8)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = HousaveDimens.Space4)
+        )
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(HousaveRadius.Card),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(
+                width = HousaveDimens.BorderWidth,
+                color = MaterialTheme.colorScheme.outline
+            )
+        ) {
+            Column(content = content)
+        }
+    }
+}
+
+@Composable
+private fun SettingsRow(
+    icon: ImageVector,
+    title: String,
+    onClick: () -> Unit,
+    subtitle: String? = null,
+    trailingValue: String? = null
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = SETTINGS_ROW_MIN_HEIGHT)
+            .clickable(onClick = onClick)
+            .padding(
+                horizontal = HousaveDimens.CardPadding,
+                vertical = HousaveDimens.Space12
+            ),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(SETTINGS_ICON_BOX_SIZE)
+                .clip(RoundedCornerShape(HousaveRadius.Input))
+                .background(MaterialTheme.colorScheme.primaryContainer),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(HousaveDimens.Space20)
+            )
+        }
+        Spacer(modifier = Modifier.width(HousaveDimens.Space12))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (subtitle != null) {
+                Spacer(modifier = Modifier.height(HousaveDimens.Space2))
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+        if (trailingValue != null) {
+            Spacer(modifier = Modifier.width(HousaveDimens.Space8))
+            Text(
+                text = trailingValue,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1
+            )
+        }
+        Spacer(modifier = Modifier.width(HousaveDimens.Space4))
+        Icon(
+            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(HousaveDimens.Space20)
+        )
+    }
+}
+
+@Composable
+private fun InsetHairlineDivider() {
+    HorizontalDivider(
+        modifier = Modifier.padding(start = SETTINGS_DIVIDER_INSET),
+        thickness = HousaveDimens.BorderWidth,
+        color = MaterialTheme.colorScheme.outlineVariant
+    )
+}
+
+@Composable
+private fun BackupRestoreSheetContent(
     lastBackupAt: Long?,
     isExporting: Boolean,
     isRestoring: Boolean,
@@ -569,85 +559,366 @@ private fun BackupRestoreCard(
         stringResource(R.string.profile_backup_never)
     }
 
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(HousaveRadius.Card),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(
-            width = HousaveDimens.BorderWidth,
-            color = MaterialTheme.colorScheme.outline
-        )
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(
+                start = HousaveDimens.ScreenHorizontalPadding,
+                end = HousaveDimens.ScreenHorizontalPadding,
+                bottom = HousaveDimens.Space24
+            )
     ) {
-        Column(modifier = Modifier.padding(HousaveDimens.Space16)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = stringResource(R.string.profile_backup_section_title),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+
+        Spacer(modifier = Modifier.height(HousaveDimens.Space8))
+
+        Text(
+            text = stringResource(R.string.profile_backup_card_subtitle),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Spacer(modifier = Modifier.height(HousaveDimens.Space12))
+
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(HousaveRadius.Input),
+            color = MaterialTheme.colorScheme.background,
+            border = BorderStroke(
+                width = HousaveDimens.BorderWidth,
+                color = MaterialTheme.colorScheme.outline
+            )
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(HousaveDimens.Space12),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (isExporting || isRestoring) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(HousaveDimens.Space16),
+                        strokeWidth = HousaveDimens.Space2,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Outlined.Storage,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(HousaveDimens.Space16)
+                    )
+                }
+                Spacer(modifier = Modifier.width(HousaveDimens.Space10))
+                Text(
+                    text = when {
+                        isExporting -> stringResource(R.string.profile_backup_exporting)
+                        isRestoring -> stringResource(R.string.profile_backup_restoring)
+                        else -> lastBackupText
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(HousaveDimens.Space16))
+
+        HousavePrimaryButton(
+            text = stringResource(
+                if (isExporting) {
+                    R.string.profile_backup_exporting
+                } else {
+                    R.string.profile_backup_export
+                }
+            ),
+            leadingIcon = Icons.Outlined.Archive,
+            isLoading = isExporting,
+            enabled = !isRestoring,
+            onClick = onExportClick
+        )
+
+        Spacer(modifier = Modifier.height(HousaveDimens.Space10))
+
+        HousaveOutlinedButton(
+            text = stringResource(
+                if (isRestoring) {
+                    R.string.profile_backup_restoring
+                } else {
+                    R.string.profile_backup_restore
+                }
+            ),
+            leadingIcon = Icons.Outlined.Restore,
+            enabled = !isExporting && !isRestoring,
+            onClick = onRestoreClick
+        )
+    }
+}
+
+@Composable
+private fun BackupHistorySheetContent(
+    logs: List<BackupLog>
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(
+                start = HousaveDimens.ScreenHorizontalPadding,
+                end = HousaveDimens.ScreenHorizontalPadding,
+                bottom = HousaveDimens.Space24
+            )
+    ) {
+        Text(
+            text = stringResource(R.string.profile_backup_history_title),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+
+        Spacer(modifier = Modifier.height(HousaveDimens.Space14))
+
+        if (logs.isEmpty()) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(HousaveRadius.Card),
+                color = MaterialTheme.colorScheme.background,
+                border = BorderStroke(
+                    width = HousaveDimens.BorderWidth,
+                    color = MaterialTheme.colorScheme.outline
+                )
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(
+                            horizontal = HousaveDimens.Space16,
+                            vertical = HousaveDimens.Space24
+                        ),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(HousaveDimens.StateIconBoxSize)
+                            .clip(RoundedCornerShape(HousaveRadius.Card))
+                            .background(MaterialTheme.colorScheme.primaryContainer),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.History,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(HousaveDimens.Space24)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(HousaveDimens.Space12))
+                    Text(
+                        text = stringResource(R.string.profile_backup_history_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 420.dp),
+                verticalArrangement = Arrangement.spacedBy(HousaveDimens.Space10)
+            ) {
+                items(
+                    items = logs,
+                    key = { it.id }
+                ) { log ->
+                    BackupLogRow(log = log)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExpiryReminderSheetContent(
+    selectedDays: Int,
+    onSelectDays: (Int) -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(
+                start = HousaveDimens.ScreenHorizontalPadding,
+                end = HousaveDimens.ScreenHorizontalPadding,
+                bottom = HousaveDimens.Space24
+            )
+    ) {
+        Text(
+            text = stringResource(R.string.profile_reminder_default_title),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+
+        Spacer(modifier = Modifier.height(HousaveDimens.Space6))
+
+        Text(
+            text = stringResource(R.string.profile_reminder_default_desc),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Spacer(modifier = Modifier.height(HousaveDimens.Space14))
+
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(HousaveRadius.Card),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(
+                width = HousaveDimens.BorderWidth,
+                color = MaterialTheme.colorScheme.outline
+            )
+        ) {
+            Column(modifier = Modifier.selectableGroup()) {
+                ProfileSettingsViewModel.REMINDER_DAY_OPTIONS.forEachIndexed { index, days ->
+                    val selected = selectedDays == days
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 52.dp)
+                            .selectable(
+                                selected = selected,
+                                onClick = { onSelectDays(days) },
+                                role = Role.RadioButton
+                            )
+                            .padding(
+                                horizontal = HousaveDimens.CardPadding,
+                                vertical = HousaveDimens.Space12
+                            ),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(R.string.profile_reminder_days_option, days),
+                            style = if (selected) {
+                                MaterialTheme.typography.titleSmall
+                            } else {
+                                MaterialTheme.typography.bodyMedium
+                            },
+                            color = if (selected) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurface
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (selected) {
+                            Icon(
+                                imageVector = Icons.Rounded.Check,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(HousaveDimens.Space20)
+                            )
+                        }
+                    }
+                    if (index < ProfileSettingsViewModel.REMINDER_DAY_OPTIONS.lastIndex) {
+                        HorizontalDivider(
+                            thickness = HousaveDimens.BorderWidth,
+                            color = MaterialTheme.colorScheme.outlineVariant
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AboutSheetContent(
+    appVersion: String
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(
+                start = HousaveDimens.ScreenHorizontalPadding,
+                end = HousaveDimens.ScreenHorizontalPadding,
+                bottom = HousaveDimens.Space24
+            ),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Image(
+            painter = painterResource(id = R.drawable.ic_brand_logo),
+            contentDescription = stringResource(R.string.cd_onboarding_logo),
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.size(ABOUT_LOGO_SIZE)
+        )
+
+        Spacer(modifier = Modifier.height(HousaveDimens.Space12))
+
+        Text(
+            text = stringResource(R.string.app_name),
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+
+        Spacer(modifier = Modifier.height(HousaveDimens.Space4))
+
+        Text(
+            text = stringResource(R.string.profile_about_version_full, appVersion),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Spacer(modifier = Modifier.height(HousaveDimens.Space20))
+
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(HousaveRadius.Card),
+            color = MaterialTheme.colorScheme.background,
+            border = BorderStroke(
+                width = HousaveDimens.BorderWidth,
+                color = MaterialTheme.colorScheme.outline
+            )
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(HousaveDimens.CardPadding),
+                verticalAlignment = Alignment.Top
+            ) {
                 Box(
                     modifier = Modifier
-                        .size(44.dp)
+                        .size(SETTINGS_ICON_BOX_SIZE)
                         .clip(RoundedCornerShape(HousaveRadius.Input))
                         .background(MaterialTheme.colorScheme.primaryContainer),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.Archive,
+                        imageVector = Icons.Outlined.Storage,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(HousaveDimens.Space24)
+                        modifier = Modifier.size(HousaveDimens.Space20)
                     )
                 }
                 Spacer(modifier = Modifier.width(HousaveDimens.Space12))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = stringResource(R.string.profile_backup_section_title),
-                        style = MaterialTheme.typography.titleMedium,
+                        text = stringResource(R.string.profile_about_storage_title),
+                        style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(modifier = Modifier.height(HousaveDimens.Space2))
                     Text(
-                        text = lastBackupText,
+                        text = stringResource(R.string.profile_about_storage_desc),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
-
-            Spacer(modifier = Modifier.height(HousaveDimens.Space10))
-
-            Text(
-                text = stringResource(R.string.profile_backup_card_subtitle),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Spacer(modifier = Modifier.height(HousaveDimens.Space16))
-
-            HousavePrimaryButton(
-                text = stringResource(
-                    if (isExporting) {
-                        R.string.profile_backup_exporting
-                    } else {
-                        R.string.profile_backup_export
-                    }
-                ),
-                leadingIcon = Icons.Outlined.Archive,
-                isLoading = isExporting,
-                enabled = !isRestoring,
-                onClick = onExportClick
-            )
-
-            Spacer(modifier = Modifier.height(HousaveDimens.Space10))
-
-            HousaveOutlinedButton(
-                text = stringResource(
-                    if (isRestoring) {
-                        R.string.profile_backup_restoring
-                    } else {
-                        R.string.profile_backup_restore
-                    }
-                ),
-                leadingIcon = Icons.Outlined.Restore,
-                enabled = !isExporting && !isRestoring,
-                onClick = onRestoreClick
-            )
         }
     }
 }
@@ -693,56 +964,53 @@ private fun BackupLogRow(log: BackupLog) {
             color = MaterialTheme.colorScheme.outline
         )
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(HousaveDimens.CardPadding),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(HousaveDimens.CardPadding)
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(HousaveDimens.Space8)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(HousaveDimens.Space8)
+            ) {
+                Text(
+                    text = actionLabel,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Surface(
+                    shape = RoundedCornerShape(HousaveRadius.SmallControl),
+                    color = badgeBg
                 ) {
                     Text(
-                        text = actionLabel,
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Surface(
-                        shape = RoundedCornerShape(HousaveRadius.SmallControl),
-                        color = badgeBg
-                    ) {
-                        Text(
-                            text = statusLabel,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = badgeFg,
-                            modifier = Modifier.padding(
-                                horizontal = HousaveDimens.Space8,
-                                vertical = HousaveDimens.Space2
-                            )
+                        text = statusLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = badgeFg,
+                        modifier = Modifier.padding(
+                            horizontal = HousaveDimens.Space8,
+                            vertical = HousaveDimens.Space2
                         )
-                    }
+                    )
                 }
-                Spacer(modifier = Modifier.height(HousaveDimens.Space4))
-                Text(
-                    text = log.fileName,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(modifier = Modifier.height(HousaveDimens.Space2))
-                Text(
-                    text = if (log.status == BackupStatus.SUCCESS) {
-                        "$metaText • ${DateFormatter.formatDateLocal(log.createdAt)}"
-                    } else {
-                        DateFormatter.formatDateLocal(log.createdAt)
-                    },
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
             }
+            Spacer(modifier = Modifier.height(HousaveDimens.Space4))
+            Text(
+                text = log.fileName,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(modifier = Modifier.height(HousaveDimens.Space2))
+            Text(
+                text = if (log.status == BackupStatus.SUCCESS) {
+                    "$metaText • ${DateFormatter.formatDateLocal(log.createdAt)}"
+                } else {
+                    DateFormatter.formatDateLocal(log.createdAt)
+                },
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
@@ -808,7 +1076,18 @@ private fun ProfileSettingsContentPreview() {
             onRestoreClick = {},
             onManageCategoriesClick = {},
             onAction = {},
-            onRestartNowClick = {}
+            onRestartNowClick = {},
+            modifier = Modifier.background(MaterialTheme.colorScheme.background)
         )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun AboutSheetContentPreview() {
+    HousaveTheme {
+        Surface(color = MaterialTheme.colorScheme.surface) {
+            AboutSheetContent(appVersion = "1.0")
+        }
     }
 }

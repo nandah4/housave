@@ -208,6 +208,7 @@ fun RestockAndExpiryScreenContent(
                             icon = Icons.Outlined.ShoppingBag,
                             title = stringResource(R.string.restock_empty_buy_title),
                             description = stringResource(R.string.restock_empty_buy_desc),
+                            illustrationRes = R.drawable.ill_empty_all_clear,
                             modifier = Modifier.align(Alignment.Center)
                         )
                     }
@@ -217,6 +218,7 @@ fun RestockAndExpiryScreenContent(
                             icon = Icons.Outlined.EventAvailable,
                             title = stringResource(R.string.restock_empty_expiring_title),
                             description = stringResource(R.string.restock_empty_expiring_desc),
+                            illustrationRes = R.drawable.ill_empty_all_clear,
                             modifier = Modifier.align(Alignment.Center)
                         )
                     }

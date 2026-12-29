@@ -36,12 +36,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import neyustira.housave.R
 import neyustira.housave.core.designsystem.component.HousavePrimaryButton
@@ -50,6 +52,7 @@ import neyustira.housave.core.designsystem.theme.HousaveRadius
 import neyustira.housave.core.designsystem.theme.HousaveTheme
 
 private const val ONBOARDING_PAGE_COUNT = 2
+private val ONBOARDING_HERO_LOGO_SIZE = 144.dp
 
 @Composable
 fun OnboardingScreen(
@@ -166,22 +169,14 @@ private fun OnboardingHeroSlide(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Surface(
-            modifier = Modifier.size(HousaveDimens.OnboardingLogoSize + HousaveDimens.Space24),
-            shape = RoundedCornerShape(HousaveRadius.Card),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(HousaveDimens.BorderWidth, MaterialTheme.colorScheme.outline)
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Image(
-                    painter = painterResource(id = R.drawable.ic_splash_logo),
-                    contentDescription = stringResource(R.string.cd_onboarding_logo),
-                    modifier = Modifier.size(HousaveDimens.OnboardingLogoSize)
-                )
-            }
-        }
+        Image(
+            painter = painterResource(id = R.drawable.ic_brand_logo),
+            contentDescription = stringResource(R.string.cd_onboarding_logo),
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.size(ONBOARDING_HERO_LOGO_SIZE)
+        )
 
-        Spacer(modifier = Modifier.height(HousaveDimens.Space32))
+        Spacer(modifier = Modifier.height(HousaveDimens.Space24))
 
         Text(
             text = stringResource(R.string.onboarding_slide1_title),
@@ -271,7 +266,7 @@ private fun OnboardingFeatureRow(
             Box(
                 modifier = Modifier
                     .size(HousaveDimens.OnboardingFeatureIconBoxSize)
-                    .clip(RoundedCornerShape(HousaveRadius.Thumbnail))
+                    .clip(RoundedCornerShape(HousaveRadius.Input))
                     .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center
             ) {
@@ -279,7 +274,7 @@ private fun OnboardingFeatureRow(
                     imageVector = icon,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(HousaveDimens.Space24)
+                    modifier = Modifier.size(HousaveDimens.Space20)
                 )
             }
 

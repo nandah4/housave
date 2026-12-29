@@ -293,6 +293,7 @@ fun LocationDetailScreenContent(
                         description = stringResource(R.string.location_detail_not_found_desc),
                         actionLabel = stringResource(R.string.location_detail_back_home),
                         onAction = onNavigateBack,
+                        illustrationRes = R.drawable.ill_empty_search,
                         modifier = Modifier.align(Alignment.Center)
                     )
                 }
@@ -454,7 +455,8 @@ private fun LocationDetailList(
                             title = stringResource(R.string.location_detail_empty_sub_title),
                             description = stringResource(R.string.location_detail_empty_sub_desc),
                             actionLabel = stringResource(R.string.location_detail_menu_add_sub),
-                            onAction = onAddSubLocationClick
+                            onAction = onAddSubLocationClick,
+                            illustrationRes = R.drawable.ill_empty_sublocations
                         )
                     }
                 } else {
@@ -477,7 +479,8 @@ private fun LocationDetailList(
                         HousaveEmptyState(
                             icon = Icons.Outlined.Inventory2,
                             title = stringResource(R.string.location_detail_empty_items_title),
-                            description = stringResource(R.string.location_detail_empty_items_desc)
+                            description = stringResource(R.string.location_detail_empty_items_desc),
+                            illustrationRes = R.drawable.ill_empty_items
                         )
                     }
                 } else {

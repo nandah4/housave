@@ -1,5 +1,6 @@
 package neyustira.housave.core.designsystem.component
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -76,7 +77,7 @@ fun HousaveTextField(
             textStyle = MaterialTheme.typography.bodyMedium,
             placeholder = placeholder?.let { hint ->
                 {
-                    // Use onSurfaceVariant (#6E6663) for >= 4.5:1 contrast on white surfaces.
+                    // Use onSurfaceVariant (#63636B) for >= 4.5:1 contrast on white and cool-gray surfaces.
                     Text(
                         text = hint,
                         style = MaterialTheme.typography.bodyMedium,
@@ -138,7 +139,9 @@ fun HousaveTextField(
 private fun HousaveTextFieldPreview() {
     HousaveTheme {
         Column(
-            modifier = Modifier.padding(HousaveDimens.Space16),
+            modifier = Modifier
+                .background(MaterialTheme.colorScheme.background)
+                .padding(HousaveDimens.Space16),
             verticalArrangement = Arrangement.spacedBy(HousaveDimens.Space16)
         ) {
             HousaveTextField(

@@ -6,26 +6,26 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
 /**
- * Exact Housave v1.0 Light Mode color tokens (Deep Brown on Warm Neutral).
+ * Housave Light Mode color tokens (Monveo-inspired cool light gray with Deep Brown brand accent).
  */
 object HousaveColors {
     // Brand and primary colors
     val Primary = Color(0xFF4E342E)
     val PrimaryDark = Color(0xFF3E2723)
-    val PrimaryContainer = Color(0xFFEFE6E2)
+    val PrimaryContainer = Color(0xFFF1F1F4)
     val OnPrimary = Color(0xFFFFFFFF)
     val OnPrimaryContainer = Color(0xFF3E2723)
 
-    // Warm neutrals (surface, borders, text)
-    val Background = Color(0xFFF7F6F5)
+    // Cool neutrals (canvas, paper surfaces, hairline borders, text)
+    val Background = Color(0xFFF4F4F5)
     val Surface = Color(0xFFFFFFFF)
-    val SurfaceVariant = Color(0xFFEFECE9)
-    val BorderSubtle = Color(0xFFE6E2DE)
-    val TextPrimary = Color(0xFF1F1B1A)
-    val TextSecondary = Color(0xFF6E6663)
+    val SurfaceVariant = Color(0xFFEAEAEF)
+    val BorderSubtle = Color(0xFFE4E4E7)
+    val TextPrimary = Color(0xFF18181B)
+    val TextSecondary = Color(0xFF63636B)
     // Reserve TextMuted for decorative or disabled elements; its contrast on white is below 4.5:1.
     // Use TextSecondary for readable placeholders, captions, and timestamps.
-    val TextMuted = Color(0xFF9E9591)
+    val TextMuted = Color(0xFF8E8E95)
 
     // Semantic indicators (dot / icon) and tinted containers
     val Success = Color(0xFF16A34A)
@@ -82,7 +82,7 @@ val HousaveLightColorScheme = lightColorScheme(
     surfaceVariant = HousaveColors.SurfaceVariant,
     onSurfaceVariant = HousaveColors.TextSecondary,
     outline = HousaveColors.BorderSubtle,
-    outlineVariant = HousaveColors.SurfaceVariant,
+    outlineVariant = HousaveColors.BorderSubtle,
     error = HousaveColors.Danger,
     onError = HousaveColors.OnPrimary,
     errorContainer = HousaveColors.DangerContainer,

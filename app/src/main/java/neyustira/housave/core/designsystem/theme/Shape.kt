@@ -6,12 +6,12 @@ import androidx.compose.ui.unit.dp
 
 object HousaveRadius {
     val SmallControl = 8.dp
-    val Thumbnail = 10.dp
+    val Thumbnail = 12.dp
     val Input = 12.dp
-    val AccordionCard = 14.dp
-    val Card = 16.dp
-    val SegmentedThumb = 20.dp
-    val SegmentedTrack = 24.dp
+    val AccordionCard = 16.dp
+    val Card = 18.dp
+    val SegmentedThumb = 9.dp
+    val SegmentedTrack = 12.dp
 }
 
 val HousaveShapes = Shapes(

@@ -1,9 +1,9 @@
 package neyustira.housave.core.designsystem.component
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,11 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AddBox
-import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
@@ -27,8 +23,8 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -91,14 +87,14 @@ internal fun QuickActionSheetContent(
         )
 
         QuickActionRow(
-            icon = Icons.Outlined.AddBox,
+            illustrationRes = R.drawable.ill_action_add_item,
             title = stringResource(R.string.quick_action_add_item_title),
             description = stringResource(R.string.quick_action_add_item_desc),
             onClick = onAddItemClick
         )
 
         QuickActionRow(
-            icon = Icons.Rounded.QrCodeScanner,
+            illustrationRes = R.drawable.ill_action_scan_qr,
             title = stringResource(R.string.quick_action_scan_qr_title),
             description = stringResource(R.string.quick_action_scan_qr_desc),
             onClick = onScanQrClick
@@ -108,7 +104,7 @@ internal fun QuickActionSheetContent(
 
 @Composable
 private fun QuickActionRow(
-    icon: ImageVector,
+    @DrawableRes illustrationRes: Int,
     title: String,
     description: String,
     onClick: () -> Unit
@@ -129,20 +125,12 @@ private fun QuickActionRow(
                 .padding(HousaveDimens.CardPadding),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(HousaveDimens.SheetActionIconBoxSize)
-                    .clip(RoundedCornerShape(HousaveRadius.Thumbnail))
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(HousaveDimens.Space24)
-                )
-            }
+            Image(
+                painter = painterResource(illustrationRes),
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.size(HousaveDimens.SheetActionIllustrationSize)
+            )
 
             Spacer(modifier = Modifier.width(HousaveDimens.Space12))
 

@@ -426,6 +426,7 @@ fun AddEditItemScreenContent(
                         description = stringResource(R.string.item_form_not_found_desc),
                         actionLabel = stringResource(R.string.item_detail_go_back),
                         onAction = onBackClick,
+                        illustrationRes = R.drawable.ill_empty_search,
                         modifier = Modifier.align(Alignment.Center)
                     )
                 }

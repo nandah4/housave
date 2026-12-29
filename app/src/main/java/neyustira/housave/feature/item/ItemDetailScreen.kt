@@ -342,6 +342,7 @@ fun ItemDetailScreenContent(
                         description = stringResource(R.string.item_detail_not_found_desc),
                         actionLabel = stringResource(R.string.item_detail_go_back),
                         onAction = onNavigateBack,
+                        illustrationRes = R.drawable.ill_empty_search,
                         modifier = Modifier.align(Alignment.Center)
                     )
                 }

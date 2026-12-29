@@ -1,5 +1,7 @@
 package neyustira.housave.core.designsystem.component
 
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import neyustira.housave.core.designsystem.theme.HousaveDimens
@@ -61,7 +64,8 @@ fun HousaveEmptyState(
     description: String,
     modifier: Modifier = Modifier,
     actionLabel: String? = null,
-    onAction: (() -> Unit)? = null
+    onAction: (() -> Unit)? = null,
+    @DrawableRes illustrationRes: Int? = null
 ) {
     Column(
         modifier = modifier
@@ -70,19 +74,27 @@ fun HousaveEmptyState(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Box(
-            modifier = Modifier
-                .size(HousaveDimens.StateIconBoxSize)
-                .clip(RoundedCornerShape(HousaveRadius.Card))
-                .background(MaterialTheme.colorScheme.primaryContainer),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = icon,
+        if (illustrationRes != null) {
+            Image(
+                painter = painterResource(illustrationRes),
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(HousaveDimens.Space24)
+                modifier = Modifier.size(HousaveDimens.EmptyStateIllustrationSize)
             )
+        } else {
+            Box(
+                modifier = Modifier
+                    .size(HousaveDimens.StateIconBoxSize)
+                    .clip(RoundedCornerShape(HousaveRadius.Card))
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(HousaveDimens.Space24)
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(HousaveDimens.Space16))

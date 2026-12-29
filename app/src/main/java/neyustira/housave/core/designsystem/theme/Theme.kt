@@ -10,7 +10,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
 /**
- * Entry point to the Housave Light Mode theme (Deep Brown on Warm Neutral).
+ * Entry point to the Housave Light Mode theme (Monveo-inspired cool light gray with Deep Brown accent).
  * Dark Mode is intentionally deferred to v1.1 so v1.0 stays consistent.
  */
 @Composable

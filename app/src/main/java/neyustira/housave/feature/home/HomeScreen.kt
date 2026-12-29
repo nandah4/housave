@@ -543,7 +543,8 @@ private fun HomeBrowseList(
                             title = stringResource(R.string.home_empty_locations_title),
                             description = stringResource(R.string.home_empty_locations_desc),
                             actionLabel = stringResource(R.string.home_empty_items_action),
-                            onAction = onAddItemClick
+                            onAction = onAddItemClick,
+                            illustrationRes = R.drawable.ill_empty_locations
                         )
                     }
                 } else {
@@ -571,7 +572,8 @@ private fun HomeBrowseList(
                             title = stringResource(R.string.home_empty_items_title),
                             description = stringResource(R.string.home_empty_items_desc),
                             actionLabel = stringResource(R.string.home_empty_items_action),
-                            onAction = onAddItemClick
+                            onAction = onAddItemClick,
+                            illustrationRes = R.drawable.ill_empty_items
                         )
                     }
                 } else {
@@ -652,7 +654,8 @@ private fun HomeSearchResultsList(
                         } else {
                             onAction(HomeAction.ClearSearch)
                         }
-                    }
+                    },
+                    illustrationRes = R.drawable.ill_empty_search
                 )
             }
             return@LazyColumn

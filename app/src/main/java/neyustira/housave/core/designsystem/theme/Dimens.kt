@@ -25,16 +25,21 @@ object HousaveDimens {
     val StatusDotSize = 6.dp
 
     val TopBarHeight = 56.dp
-    val BottomBarHeight = 64.dp
+    val BottomBarHeight = 56.dp
+    val SegmentedTabHeight = 36.dp
+    val SegmentedTrackPadding = 3.dp
     val PrimaryButtonHeight = 50.dp
     val CompactButtonVisualHeight = 36.dp
     val MinTouchTarget = 48.dp
     val CenterActionButtonSize = 48.dp
+    val CenterActionIconSize = 28.dp
     val AccordionIconBoxSize = 28.dp
     val StateIconBoxSize = 56.dp
     val SheetActionIconBoxSize = 44.dp
+    val SheetActionIllustrationSize = 48.dp
+    val EmptyStateIllustrationSize = 112.dp
     val ThumbnailSize = 56.dp
-    val OnboardingLogoSize = 96.dp
+    val OnboardingLogoSize = 104.dp
     val OnboardingFeatureIconBoxSize = 44.dp
     val PagerDotSize = 8.dp
     val PagerDotActiveWidth = 24.dp

@@ -103,7 +103,7 @@ fun CollapsibleAccordionCard(
                         Icon(
                             imageVector = leadingIcon,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(HousaveDimens.Space16)
                         )
                     }
@@ -171,7 +171,9 @@ fun CollapsibleAccordionCard(
 private fun CollapsibleAccordionCardPreview() {
     HousaveTheme {
         Column(
-            modifier = Modifier.padding(HousaveDimens.Space16),
+            modifier = Modifier
+                .background(MaterialTheme.colorScheme.background)
+                .padding(HousaveDimens.Space16),
             verticalArrangement = Arrangement.spacedBy(HousaveDimens.Space12)
         ) {
             CollapsibleAccordionCard(

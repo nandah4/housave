@@ -225,7 +225,7 @@ fun HousaveItemCard(
                         modifier = Modifier
                             .size(HousaveDimens.ThumbnailSize)
                             .clip(RoundedCornerShape(HousaveRadius.Thumbnail))
-                            .background(MaterialTheme.colorScheme.surfaceVariant),
+                            .background(MaterialTheme.colorScheme.primaryContainer),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(

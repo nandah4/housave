@@ -314,7 +314,12 @@ fun LocationPickerSheetContent(
                             } else {
                                 R.string.location_picker_empty_desc
                             }
-                        )
+                        ),
+                        illustrationRes = if (isSearching) {
+                            R.drawable.ill_empty_search
+                        } else {
+                            R.drawable.ill_empty_locations
+                        }
                     )
                 }
 

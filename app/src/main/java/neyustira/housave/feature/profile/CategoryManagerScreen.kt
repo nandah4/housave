@@ -185,6 +185,7 @@ fun CategoryManagerContent(
                         description = stringResource(R.string.category_manager_empty_desc),
                         actionLabel = stringResource(R.string.category_manager_add),
                         onAction = { onAction(CategoryManagerAction.OpenAddSheet) },
+                        illustrationRes = R.drawable.ill_empty_categories,
                         modifier = Modifier.align(Alignment.Center)
                     )
                 }
