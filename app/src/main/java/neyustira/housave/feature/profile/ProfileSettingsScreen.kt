@@ -7,6 +7,7 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -34,10 +35,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Archive
-import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.rounded.Check
@@ -63,7 +61,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -258,14 +255,14 @@ fun ProfileSettingsContent(
                 title = stringResource(R.string.profile_group_backup_data)
             ) {
                 SettingsRow(
-                    icon = Icons.Outlined.Archive,
+                    illustrationRes = R.drawable.ill_profile_backup,
                     title = stringResource(R.string.profile_backup_section_title),
                     subtitle = backupRowSubtitle,
                     onClick = { activeSheet = ProfileSheet.BACKUP_RESTORE }
                 )
                 InsetHairlineDivider()
                 SettingsRow(
-                    icon = Icons.Outlined.History,
+                    illustrationRes = R.drawable.ill_profile_history,
                     title = stringResource(R.string.profile_backup_history_title),
                     subtitle = historyRowSubtitle,
                     onClick = { activeSheet = ProfileSheet.BACKUP_HISTORY }
@@ -278,14 +275,14 @@ fun ProfileSettingsContent(
                 title = stringResource(R.string.profile_org_section_title)
             ) {
                 SettingsRow(
-                    icon = Icons.Outlined.Category,
+                    illustrationRes = R.drawable.ill_empty_categories,
                     title = stringResource(R.string.profile_manage_categories_title),
                     subtitle = stringResource(R.string.profile_manage_categories_desc),
                     onClick = onManageCategoriesClick
                 )
                 InsetHairlineDivider()
                 SettingsRow(
-                    icon = Icons.Outlined.NotificationsActive,
+                    illustrationRes = R.drawable.ill_profile_reminder,
                     title = stringResource(R.string.profile_reminder_default_title),
                     subtitle = reminderRowSubtitle,
                     onClick = { activeSheet = ProfileSheet.EXPIRY_REMINDER }
@@ -298,7 +295,7 @@ fun ProfileSettingsContent(
                 title = stringResource(R.string.profile_group_about)
             ) {
                 SettingsRow(
-                    icon = Icons.Outlined.Info,
+                    illustrationRes = R.drawable.ill_profile_about,
                     title = stringResource(R.string.profile_about_section_title),
                     trailingValue = stringResource(R.string.profile_about_version_short, appVersion),
                     onClick = { activeSheet = ProfileSheet.ABOUT }
@@ -463,7 +460,7 @@ private fun SettingsGroupSection(
 
 @Composable
 private fun SettingsRow(
-    icon: ImageVector,
+    @DrawableRes illustrationRes: Int,
     title: String,
     onClick: () -> Unit,
     subtitle: String? = null,
@@ -480,20 +477,12 @@ private fun SettingsRow(
             ),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .size(SETTINGS_ICON_BOX_SIZE)
-                .clip(RoundedCornerShape(HousaveRadius.Input))
-                .background(MaterialTheme.colorScheme.primaryContainer),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(HousaveDimens.Space20)
-            )
-        }
+        Image(
+            painter = painterResource(id = illustrationRes),
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.size(SETTINGS_ICON_BOX_SIZE)
+        )
         Spacer(modifier = Modifier.width(HousaveDimens.Space12))
         Column(modifier = Modifier.weight(1f)) {
             Text(
