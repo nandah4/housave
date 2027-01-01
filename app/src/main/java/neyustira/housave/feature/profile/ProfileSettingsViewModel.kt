@@ -20,7 +20,9 @@ import neyustira.housave.domain.model.AppPreferences
 import neyustira.housave.domain.model.BackupError
 import neyustira.housave.domain.model.BackupLog
 import neyustira.housave.domain.repository.BackupLogRepository
+import neyustira.housave.domain.repository.ItemRepository
 import neyustira.housave.domain.repository.PreferencesRepository
+import neyustira.housave.domain.usecase.ScheduleExpiryRemindersUseCase
 import javax.inject.Inject
 
 enum class BackupErrorReason {
@@ -59,7 +61,7 @@ sealed interface ProfileSettingsAction {
 sealed interface ProfileSettingsUiEvent {
     data class BackupExported(val sizeBytes: Long, val itemCount: Int) : ProfileSettingsUiEvent
     data class BackupFailed(val reason: BackupErrorReason) : ProfileSettingsUiEvent
-    data class ReminderDaysUpdated(val days: Int) : ProfileSettingsUiEvent
+    data class ReminderDaysUpdated(val days: Int, val refreshedCount: Int = 0) : ProfileSettingsUiEvent
 }
 
 @HiltViewModel
@@ -67,6 +69,8 @@ class ProfileSettingsViewModel @Inject constructor(
     private val preferencesRepository: PreferencesRepository,
     private val backupLogRepository: BackupLogRepository,
     private val backupArchiveFacade: BackupArchiveFacade,
+    private val itemRepository: ItemRepository,
+    private val scheduleExpiryRemindersUseCase: ScheduleExpiryRemindersUseCase,
     private val logger: AppLogger
 ) : ViewModel() {
 
@@ -207,7 +211,13 @@ class ProfileSettingsViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 preferencesRepository.setDefaultReminderDays(days)
-                _events.send(ProfileSettingsUiEvent.ReminderDaysUpdated(days))
+                val itemsWithExpiry = itemRepository.getActiveItemsWithExpiry()
+                    .mapNotNull { item -> item.expiryDate?.let { expiry -> item.id to expiry } }
+                val refreshedCount = scheduleExpiryRemindersUseCase.rescheduleAllForItems(
+                    items = itemsWithExpiry,
+                    defaultReminderDaysOverride = days
+                )
+                _events.send(ProfileSettingsUiEvent.ReminderDaysUpdated(days, refreshedCount))
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (throwable: Throwable) {

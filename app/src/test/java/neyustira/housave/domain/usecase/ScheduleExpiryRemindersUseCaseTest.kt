@@ -225,4 +225,31 @@ class ScheduleExpiryRemindersUseCaseTest {
 
         assertEquals(emptyList<ReminderPlan>(), plans)
     }
+
+    @Test
+    fun `rescheduleAllForItems isolates per-item errors and applies override`() = runTest {
+        val futureExpiryMs = LocalDate.of(2026, 3, 15)
+            .atStartOfDay(ZoneOffset.UTC)
+            .toInstant()
+            .toEpochMilli()
+
+        coEvery { reminderWorkScheduler.cancelItemWork("bad-item") } throws IllegalStateException("wm error")
+        coEvery { reminderWorkScheduler.cancelItemWork("good-item") } returns Unit
+        coEvery {
+            reminderWorkScheduler.enqueueReminder(any(), "good-item", any(), any(), any())
+        } returns "work-good"
+
+        val refreshed = buildUseCase().rescheduleAllForItems(
+            items = listOf(
+                "bad-item" to futureExpiryMs,
+                "good-item" to futureExpiryMs
+            ),
+            defaultReminderDaysOverride = 14
+        )
+
+        assertEquals(1, refreshed)
+        coVerify(exactly = 1) {
+            reminderWorkScheduler.enqueueReminder(any(), "good-item", 14, futureExpiryMs, any())
+        }
+    }
 }

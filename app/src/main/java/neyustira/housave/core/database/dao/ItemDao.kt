@@ -134,6 +134,15 @@ interface ItemDao {
     @Query("SELECT * FROM items WHERE id = :id AND deleted_at IS NULL LIMIT 1")
     suspend fun getById(id: String): ItemEntity?
 
+    @Query(
+        """
+        SELECT i.* FROM items i
+        INNER JOIN locations l ON i.location_id = l.id
+        WHERE i.deleted_at IS NULL AND l.deleted_at IS NULL AND i.expiry_date IS NOT NULL
+        """
+    )
+    suspend fun getActiveItemsWithExpiry(): List<ItemEntity>
+
     @Query("SELECT * FROM items WHERE qr_code = :qrCode AND deleted_at IS NULL LIMIT 1")
     suspend fun getByQrCode(qrCode: String): ItemEntity?
 

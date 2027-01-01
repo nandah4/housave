@@ -15,6 +15,7 @@ interface ItemRepository {
     fun observeLowStockItems(): Flow<List<ItemWithDetails>>
     fun observeExpiringItems(untilEpochMs: Long): Flow<List<ItemWithDetails>>
     suspend fun getItemById(id: String): Item?
+    suspend fun getActiveItemsWithExpiry(): List<Item>
     suspend fun getItemByQrCode(qrCode: String): Item?
     suspend fun getItemByExternalBarcode(barcode: String): Item?
     suspend fun getPhotosForItem(itemId: String): List<ItemPhoto>

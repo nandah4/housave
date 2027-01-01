@@ -158,10 +158,19 @@ fun ProfileSettingsScreen(
                         BackupErrorReason.GENERIC -> R.string.profile_backup_error_generic
                     }
                 )
-                is ProfileSettingsUiEvent.ReminderDaysUpdated -> context.getString(
-                    R.string.profile_reminder_updated,
-                    event.days
-                )
+                is ProfileSettingsUiEvent.ReminderDaysUpdated -> if (event.refreshedCount > 0) {
+                    context.resources.getQuantityString(
+                        R.plurals.profile_reminder_updated_with_count,
+                        event.refreshedCount,
+                        event.days,
+                        event.refreshedCount
+                    )
+                } else {
+                    context.getString(
+                        R.string.profile_reminder_updated,
+                        event.days
+                    )
+                }
             }
             snackbarHostState.showSnackbar(message)
         }

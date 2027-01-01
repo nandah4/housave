@@ -49,15 +49,10 @@ class PostRestoreInitializer @Inject constructor(
             val locationCount = locationRepository.observeAllLocations().first().size
 
             runStep("reschedule_reminders") {
-                allItems.forEach { details ->
-                    val expiryDate = details.item.expiryDate
-                    if (expiryDate != null) {
-                        scheduleExpiryRemindersUseCase.scheduleForItem(
-                            itemId = details.item.id,
-                            expiryDateUtcEpochMs = expiryDate
-                        )
-                    }
+                val itemsWithExpiry = allItems.mapNotNull { details ->
+                    details.item.expiryDate?.let { expiry -> details.item.id to expiry }
                 }
+                scheduleExpiryRemindersUseCase.rescheduleAllForItems(itemsWithExpiry)
             }
 
             runStep("insert_restore_log") {

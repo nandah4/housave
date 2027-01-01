@@ -74,6 +74,10 @@ class ItemRepositoryImpl @Inject constructor(
         itemDao.getById(id)?.toDomain()
     }
 
+    override suspend fun getActiveItemsWithExpiry(): List<Item> = withContext(dispatchers.io) {
+        itemDao.getActiveItemsWithExpiry().map { it.toDomain() }
+    }
+
     override suspend fun getItemByQrCode(qrCode: String): Item? = withContext(dispatchers.io) {
         itemDao.getByQrCode(qrCode)?.toDomain()
     }

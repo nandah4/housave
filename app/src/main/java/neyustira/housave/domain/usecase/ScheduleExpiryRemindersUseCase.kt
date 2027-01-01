@@ -1,5 +1,6 @@
 package neyustira.housave.domain.usecase
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import neyustira.housave.core.logging.AppLogger
 import neyustira.housave.domain.model.ItemReminder
@@ -33,7 +34,11 @@ class ScheduleExpiryRemindersUseCase(
     private val zoneIdProvider: () -> ZoneId = { ZoneId.systemDefault() }
 ) {
 
-    suspend fun scheduleForItem(itemId: String, expiryDateUtcEpochMs: Long?) {
+    suspend fun scheduleForItem(
+        itemId: String,
+        expiryDateUtcEpochMs: Long?,
+        defaultReminderDaysOverride: Int? = null
+    ) {
         // Always cancel stale jobs and clear old rows first so edited or cleared
         // expiry dates never fire duplicate notifications.
         reminderWorkScheduler.cancelItemWork(itemId)
@@ -46,7 +51,8 @@ class ScheduleExpiryRemindersUseCase(
 
         val now = clock()
         val zoneId = zoneIdProvider()
-        val defaultDays = preferencesRepository.preferencesFlow.first().defaultReminderDays
+        val defaultDays = defaultReminderDaysOverride
+            ?: preferencesRepository.preferencesFlow.first().defaultReminderDays
         val plans = computeReminderPlans(
             expiryDateUtcEpochMs = expiryDateUtcEpochMs,
             defaultReminderDays = defaultDays,
@@ -87,6 +93,36 @@ class ScheduleExpiryRemindersUseCase(
             TAG,
             "Scheduled ${reminders.size} expiry reminders item=$itemId offsets=${plans.map { it.daysBefore }}"
         )
+    }
+
+    /**
+     * Re-plans reminders for multiple `(itemId, expiryDateUtcEpochMs)` pairs.
+     * Isolates per-item failures so one bad entry never blocks remaining alerts.
+     */
+    suspend fun rescheduleAllForItems(
+        items: List<Pair<String, Long>>,
+        defaultReminderDaysOverride: Int? = null
+    ): Int {
+        if (items.isEmpty()) return 0
+        val resolvedDefaultDays = defaultReminderDaysOverride
+            ?: preferencesRepository.preferencesFlow.first().defaultReminderDays
+        var refreshedCount = 0
+        items.forEach { (itemId, expiryDateUtcEpochMs) ->
+            try {
+                scheduleForItem(
+                    itemId = itemId,
+                    expiryDateUtcEpochMs = expiryDateUtcEpochMs,
+                    defaultReminderDaysOverride = resolvedDefaultDays
+                )
+                refreshedCount++
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (throwable: Throwable) {
+                logger.e(TAG, "Failed rescheduling expiry reminder item=$itemId", throwable)
+            }
+        }
+        logger.i(TAG, "Rescheduled expiry reminders refreshed=$refreshedCount total=${items.size}")
+        return refreshedCount
     }
 
     suspend fun cancelForItem(itemId: String) {

@@ -20,9 +20,12 @@ import neyustira.housave.domain.model.AppPreferences
 import neyustira.housave.domain.model.BackupError
 import neyustira.housave.domain.model.BackupLog
 import neyustira.housave.domain.model.BackupResult
+import neyustira.housave.domain.model.Item
 import neyustira.housave.domain.model.RestoreResult
 import neyustira.housave.domain.repository.BackupLogRepository
+import neyustira.housave.domain.repository.ItemRepository
 import neyustira.housave.domain.repository.PreferencesRepository
+import neyustira.housave.domain.usecase.ScheduleExpiryRemindersUseCase
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -41,7 +44,18 @@ class ProfileSettingsViewModelTest {
     private val preferencesRepository: PreferencesRepository = mockk(relaxed = true)
     private val backupLogRepository: BackupLogRepository = mockk()
     private val backupArchiveFacade: BackupArchiveFacade = mockk()
+    private val itemRepository: ItemRepository = mockk()
+    private val scheduleExpiryRemindersUseCase: ScheduleExpiryRemindersUseCase = mockk()
     private val logger: AppLogger = mockk(relaxed = true)
+
+    private fun createViewModel() = ProfileSettingsViewModel(
+        preferencesRepository = preferencesRepository,
+        backupLogRepository = backupLogRepository,
+        backupArchiveFacade = backupArchiveFacade,
+        itemRepository = itemRepository,
+        scheduleExpiryRemindersUseCase = scheduleExpiryRemindersUseCase,
+        logger = logger
+    )
 
     @Before
     fun setUp() {
@@ -49,6 +63,8 @@ class ProfileSettingsViewModelTest {
         every { preferencesRepository.preferencesFlow } returns preferencesFlow
         every { backupLogRepository.observeBackupLogs() } returns logsFlow
         every { backupArchiveFacade.suggestBackupFileName(any(), any()) } returns "housave-backup.zip"
+        coEvery { itemRepository.getActiveItemsWithExpiry() } returns emptyList()
+        coEvery { scheduleExpiryRemindersUseCase.rescheduleAllForItems(any(), any()) } returns 0
     }
 
     @After
@@ -57,24 +73,41 @@ class ProfileSettingsViewModelTest {
     }
 
     @Test
-    fun updateReminderDays_persistsSelectionAndEmitsEvent() = runTest {
-        val viewModel = ProfileSettingsViewModel(
-            preferencesRepository,
-            backupLogRepository,
-            backupArchiveFacade,
-            logger
+    fun updateReminderDays_persistsSelectionReschedulesActiveItemsAndEmitsEvent() = runTest {
+        val expiringItem = Item(
+            id = "item-exp-1",
+            locationId = "loc-1",
+            name = "Milk",
+            expiryDate = 1_800_000_000_000L,
+            createdAt = 1L,
+            updatedAt = 1L
         )
+        coEvery { itemRepository.getActiveItemsWithExpiry() } returns listOf(expiringItem)
+        coEvery {
+            scheduleExpiryRemindersUseCase.rescheduleAllForItems(
+                items = listOf("item-exp-1" to 1_800_000_000_000L),
+                defaultReminderDaysOverride = 14
+            )
+        } returns 1
+
+        val viewModel = createViewModel()
         advanceUntilIdle()
 
         viewModel.events.test {
             viewModel.onAction(ProfileSettingsAction.UpdateDefaultReminderDays(14))
             advanceUntilIdle()
             val event = awaitItem()
-            assertEquals(ProfileSettingsUiEvent.ReminderDaysUpdated(14), event)
+            assertEquals(ProfileSettingsUiEvent.ReminderDaysUpdated(days = 14, refreshedCount = 1), event)
             cancelAndIgnoreRemainingEvents()
         }
 
         coVerify(exactly = 1) { preferencesRepository.setDefaultReminderDays(14) }
+        coVerify(exactly = 1) {
+            scheduleExpiryRemindersUseCase.rescheduleAllForItems(
+                items = listOf("item-exp-1" to 1_800_000_000_000L),
+                defaultReminderDaysOverride = 14
+            )
+        }
     }
 
     @Test
@@ -90,12 +123,7 @@ class ProfileSettingsViewModelTest {
             )
         )
 
-        val viewModel = ProfileSettingsViewModel(
-            preferencesRepository,
-            backupLogRepository,
-            backupArchiveFacade,
-            logger
-        )
+        val viewModel = createViewModel()
         advanceUntilIdle()
 
         viewModel.events.test {
@@ -117,12 +145,7 @@ class ProfileSettingsViewModelTest {
             RestoreResult(fileName = "backup.zip", sizeBytes = 4096L, itemCount = 10)
         )
 
-        val viewModel = ProfileSettingsViewModel(
-            preferencesRepository,
-            backupLogRepository,
-            backupArchiveFacade,
-            logger
-        )
+        val viewModel = createViewModel()
         advanceUntilIdle()
 
         viewModel.onAction(ProfileSettingsAction.RestoreFileSelected("content://doc/2", "backup.zip"))
@@ -142,12 +165,7 @@ class ProfileSettingsViewModelTest {
             backupArchiveFacade.restoreBackup(any(), any(), any())
         } returns AppResult.Error(BackupError.ChecksumMismatch())
 
-        val viewModel = ProfileSettingsViewModel(
-            preferencesRepository,
-            backupLogRepository,
-            backupArchiveFacade,
-            logger
-        )
+        val viewModel = createViewModel()
         advanceUntilIdle()
 
         viewModel.events.test {

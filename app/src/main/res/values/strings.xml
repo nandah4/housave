@@ -476,6 +476,10 @@
     <string name="profile_reminder_default_desc">Added to the standard 30, 7, and 1-day alerts at 09:00 AM.</string>
     <string name="profile_reminder_days_option">%1$d days before</string>
     <string name="profile_reminder_updated">Default expiry reminder set to %1$d days before.</string>
+    <plurals name="profile_reminder_updated_with_count">
+        <item quantity="one">Reminder set to %1$d days before. Updated %2$d item.</item>
+        <item quantity="other">Reminder set to %1$d days before. Updated %2$d items.</item>
+    </plurals>
 
     <string name="profile_about_section_title">About Housave</string>
     <string name="profile_about_version_short">v%1$s</string>
