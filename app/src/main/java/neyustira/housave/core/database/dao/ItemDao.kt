@@ -157,6 +157,15 @@ interface ItemDao {
         SELECT COUNT(*) FROM items i
         INNER JOIN locations l ON i.location_id = l.id
         WHERE i.deleted_at IS NULL AND l.deleted_at IS NULL
+        """
+    )
+    fun observeActiveItemCount(): Flow<Int>
+
+    @Query(
+        """
+        SELECT COUNT(*) FROM items i
+        INNER JOIN locations l ON i.location_id = l.id
+        WHERE i.deleted_at IS NULL AND l.deleted_at IS NULL
           AND (l.path_ids = :pathPrefix OR l.path_ids LIKE :childPrefixPattern ESCAPE '\')
         """
     )

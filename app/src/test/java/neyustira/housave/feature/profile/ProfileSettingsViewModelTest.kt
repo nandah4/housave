@@ -40,6 +40,7 @@ class ProfileSettingsViewModelTest {
     private val testDispatcher = StandardTestDispatcher()
     private val preferencesFlow = MutableStateFlow(AppPreferences(defaultReminderDays = 7))
     private val logsFlow = MutableStateFlow<List<BackupLog>>(emptyList())
+    private val activeItemCountFlow = MutableStateFlow(0)
 
     private val preferencesRepository: PreferencesRepository = mockk(relaxed = true)
     private val backupLogRepository: BackupLogRepository = mockk()
@@ -48,20 +49,23 @@ class ProfileSettingsViewModelTest {
     private val scheduleExpiryRemindersUseCase: ScheduleExpiryRemindersUseCase = mockk()
     private val logger: AppLogger = mockk(relaxed = true)
 
-    private fun createViewModel() = ProfileSettingsViewModel(
+    private fun createViewModel(nowEpochMs: Long = 1_800_000_000_000L) = ProfileSettingsViewModel(
         preferencesRepository = preferencesRepository,
         backupLogRepository = backupLogRepository,
         backupArchiveFacade = backupArchiveFacade,
         itemRepository = itemRepository,
         scheduleExpiryRemindersUseCase = scheduleExpiryRemindersUseCase,
         logger = logger
-    )
+    ).also {
+        it.clock = { nowEpochMs }
+    }
 
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         every { preferencesRepository.preferencesFlow } returns preferencesFlow
         every { backupLogRepository.observeBackupLogs() } returns logsFlow
+        every { itemRepository.observeActiveItemCount() } returns activeItemCountFlow
         every { backupArchiveFacade.suggestBackupFileName(any(), any()) } returns "housave-backup.zip"
         coEvery { itemRepository.getActiveItemsWithExpiry() } returns emptyList()
         coEvery { scheduleExpiryRemindersUseCase.rescheduleAllForItems(any(), any()) } returns 0
@@ -183,5 +187,53 @@ class ProfileSettingsViewModelTest {
 
         assertFalse(viewModel.uiState.value.showRestartRequiredDialog)
         assertNull(viewModel.uiState.value.pendingRestoreSelection)
+    }
+
+    @Test
+    fun backupReminder_hiddenBelow15ItemsEvenWithoutBackup() = runTest {
+        preferencesFlow.value = AppPreferences(lastBackupAt = null)
+        activeItemCountFlow.value = 14
+
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.showBackupReminder)
+    }
+
+    @Test
+    fun backupReminder_shownAt15ItemsWhenNeverBackedUp() = runTest {
+        preferencesFlow.value = AppPreferences(lastBackupAt = null)
+        activeItemCountFlow.value = 15
+
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.showBackupReminder)
+    }
+
+    @Test
+    fun backupReminder_hiddenWhenLastBackupWithin30Days() = runTest {
+        val nowMs = 1_800_000_000_000L
+        val twentyNineDaysAgo = nowMs - (29L * 86_400_000L)
+        preferencesFlow.value = AppPreferences(lastBackupAt = twentyNineDaysAgo)
+        activeItemCountFlow.value = 25
+
+        val viewModel = createViewModel(nowEpochMs = nowMs)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.showBackupReminder)
+    }
+
+    @Test
+    fun backupReminder_shownWhenLastBackupIs30DaysOrOlder() = runTest {
+        val nowMs = 1_800_000_000_000L
+        val thirtyDaysAgo = nowMs - (30L * 86_400_000L)
+        preferencesFlow.value = AppPreferences(lastBackupAt = thirtyDaysAgo)
+        activeItemCountFlow.value = 20
+
+        val viewModel = createViewModel(nowEpochMs = nowMs)
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.showBackupReminder)
     }
 }

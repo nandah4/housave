@@ -120,6 +120,9 @@ class ItemRepositoryImpl @Inject constructor(
                 .map { it.toDomain() }
         }
 
+    override fun observeActiveItemCount(): Flow<Int> =
+        itemDao.observeActiveItemCount().flowOn(dispatchers.io)
+
     override suspend fun countActiveItems(): Int = withContext(dispatchers.io) {
         itemDao.countActiveItems()
     }

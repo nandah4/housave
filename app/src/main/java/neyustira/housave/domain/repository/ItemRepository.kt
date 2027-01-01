@@ -22,6 +22,7 @@ interface ItemRepository {
     suspend fun getAllPhotoPathsForLocationTree(pathPrefix: String): List<String>
     suspend fun getCoverPhotoPathsForLocationTree(pathPrefix: String): List<String>
     suspend fun searchItems(query: String): List<ItemWithDetails>
+    fun observeActiveItemCount(): Flow<Int>
     suspend fun countActiveItems(): Int
     suspend fun countItemsInLocationTree(pathPrefix: String): Int
     suspend fun upsertItem(item: Item)

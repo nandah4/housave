@@ -76,6 +76,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import neyustira.housave.BuildConfig
 import neyustira.housave.R
 import neyustira.housave.core.common.DateFormatter
+import neyustira.housave.core.designsystem.component.HousaveCompactOutlinedButton
 import neyustira.housave.core.designsystem.component.HousaveOutlinedButton
 import neyustira.housave.core.designsystem.component.HousavePrimaryButton
 import neyustira.housave.core.designsystem.theme.HousaveDimens
@@ -259,6 +260,16 @@ fun ProfileSettingsContent(
         ),
         verticalArrangement = Arrangement.spacedBy(HousaveDimens.Space20)
     ) {
+        if (uiState.showBackupReminder && !uiState.isExporting && !uiState.isRestoring) {
+            item(key = "backup_reminder_banner") {
+                BackupReminderBanner(
+                    activeItemCount = uiState.activeItemCount,
+                    hasPreviousBackup = uiState.lastBackupAt != null,
+                    onBackupClick = onExportClick
+                )
+            }
+        }
+
         item(key = "group_backup_data") {
             SettingsGroupSection(
                 title = stringResource(R.string.profile_group_backup_data)
@@ -438,6 +449,69 @@ fun ProfileSettingsContent(
                 )
             }
         )
+    }
+}
+
+@Composable
+private fun BackupReminderBanner(
+    activeItemCount: Int,
+    hasPreviousBackup: Boolean,
+    onBackupClick: () -> Unit
+) {
+    val semantic = HousaveTheme.semanticColors
+    val message = if (hasPreviousBackup) {
+        stringResource(R.string.profile_backup_reminder_overdue, activeItemCount)
+    } else {
+        stringResource(R.string.profile_backup_reminder_never, activeItemCount)
+    }
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(HousaveRadius.Card),
+        color = semantic.warningContainer,
+        border = BorderStroke(
+            width = HousaveDimens.BorderWidth,
+            color = semantic.warning.copy(alpha = 0.28f)
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(HousaveDimens.CardPadding),
+            verticalArrangement = Arrangement.spacedBy(HousaveDimens.Space10)
+        ) {
+            Row(
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(HousaveDimens.Space10)
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Archive,
+                    contentDescription = null,
+                    tint = semantic.onWarningContainer,
+                    modifier = Modifier
+                        .padding(top = HousaveDimens.Space2)
+                        .size(HousaveDimens.Space20)
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.profile_backup_reminder_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = semantic.onWarningContainer
+                    )
+                    Spacer(modifier = Modifier.height(HousaveDimens.Space2))
+                    Text(
+                        text = message,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = semantic.onWarningContainer
+                    )
+                }
+            }
+            HousaveCompactOutlinedButton(
+                text = stringResource(R.string.profile_backup_reminder_action),
+                leadingIcon = Icons.Outlined.Archive,
+                onClick = onBackupClick
+            )
+        }
     }
 }
 
@@ -1077,6 +1151,23 @@ private fun ProfileSettingsContentPreview() {
             onRestartNowClick = {},
             modifier = Modifier.background(MaterialTheme.colorScheme.background)
         )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun BackupReminderBannerPreview() {
+    HousaveTheme {
+        Surface(
+            color = MaterialTheme.colorScheme.background,
+            modifier = Modifier.padding(HousaveDimens.Space16)
+        ) {
+            BackupReminderBanner(
+                activeItemCount = 24,
+                hasPreviousBackup = false,
+                onBackupClick = {}
+            )
+        }
     }
 }
 

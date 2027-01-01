@@ -42,6 +42,8 @@ data class PendingRestoreSelection(
 
 data class ProfileSettingsUiState(
     val lastBackupAt: Long? = null,
+    val activeItemCount: Int = 0,
+    val showBackupReminder: Boolean = false,
     val defaultReminderDays: Int = AppPreferences.DEFAULT_REMINDER_DAYS,
     val recentLogs: List<BackupLog> = emptyList(),
     val isExporting: Boolean = false,
@@ -74,6 +76,8 @@ class ProfileSettingsViewModel @Inject constructor(
     private val logger: AppLogger
 ) : ViewModel() {
 
+    internal var clock: () -> Long = { System.currentTimeMillis() }
+
     private val _uiState = MutableStateFlow(ProfileSettingsUiState())
     val uiState: StateFlow<ProfileSettingsUiState> = _uiState.asStateFlow()
 
@@ -83,6 +87,7 @@ class ProfileSettingsViewModel @Inject constructor(
     init {
         observePreferences()
         observeBackupHistory()
+        observeActiveItemCount()
     }
 
     fun suggestBackupFileName(): String = backupArchiveFacade.suggestBackupFileName()
@@ -120,10 +125,37 @@ class ProfileSettingsViewModel @Inject constructor(
                     logger.w(TAG, "Failed observing preferences", throwable)
                 }
                 .collect { prefs ->
-                    _uiState.update {
-                        it.copy(
+                    _uiState.update { state ->
+                        state.copy(
                             lastBackupAt = prefs.lastBackupAt,
-                            defaultReminderDays = prefs.defaultReminderDays
+                            defaultReminderDays = prefs.defaultReminderDays,
+                            showBackupReminder = shouldShowBackupReminder(
+                                activeItemCount = state.activeItemCount,
+                                lastBackupAt = prefs.lastBackupAt,
+                                nowEpochMs = clock()
+                            )
+                        )
+                    }
+                }
+        }
+    }
+
+    private fun observeActiveItemCount() {
+        viewModelScope.launch {
+            itemRepository.observeActiveItemCount()
+                .catch { throwable ->
+                    if (throwable is CancellationException) throw throwable
+                    logger.w(TAG, "Failed observing active item count", throwable)
+                }
+                .collect { count ->
+                    _uiState.update { state ->
+                        state.copy(
+                            activeItemCount = count,
+                            showBackupReminder = shouldShowBackupReminder(
+                                activeItemCount = count,
+                                lastBackupAt = state.lastBackupAt,
+                                nowEpochMs = clock()
+                            )
                         )
                     }
                 }
@@ -239,6 +271,17 @@ class ProfileSettingsViewModel @Inject constructor(
     companion object {
         val REMINDER_DAY_OPTIONS: List<Int> = listOf(3, 7, 14, 30)
         const val MAX_HISTORY_ENTRIES = 5
+        const val BACKUP_REMINDER_MIN_ITEMS = 15
+        const val BACKUP_REMINDER_MAX_AGE_MS = 30L * 86_400_000L
         private const val TAG = "[ProfileSettings]"
+
+        fun shouldShowBackupReminder(
+            activeItemCount: Int,
+            lastBackupAt: Long?,
+            nowEpochMs: Long
+        ): Boolean {
+            if (activeItemCount < BACKUP_REMINDER_MIN_ITEMS) return false
+            return lastBackupAt == null || (nowEpochMs - lastBackupAt) >= BACKUP_REMINDER_MAX_AGE_MS
+        }
     }
 }

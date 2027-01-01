@@ -429,6 +429,10 @@
     <string name="profile_group_backup_data">Backup &amp; Data</string>
     <string name="profile_group_about">About</string>
     <string name="profile_backup_section_title">Local Backup &amp; Restore</string>
+    <string name="profile_backup_reminder_title">Keep your inventory safe</string>
+    <string name="profile_backup_reminder_never">You have %1$d items saved with no local backup yet.</string>
+    <string name="profile_backup_reminder_overdue">You have %1$d items saved and your last backup was over 30 days ago.</string>
+    <string name="profile_backup_reminder_action">Back up now</string>
     <string name="profile_backup_card_subtitle">Export your database and item photos into one local ZIP file.</string>
     <string name="profile_backup_last_date">Last backup: %1$s</string>
     <string name="profile_backup_never">No backup yet</string>
