@@ -50,7 +50,7 @@ import javax.inject.Inject
 
 enum class HomeTab {
     LOCATIONS,
-    STUFFS
+    ITEMS
 }
 
 data class HomeRootLocationRow(

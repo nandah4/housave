@@ -432,15 +432,15 @@ private fun LocationDetailList(
             HousaveSegmentedControl(
                 options = listOf(
                     stringResource(R.string.location_detail_tab_sublocations),
-                    stringResource(R.string.location_detail_tab_stuffs)
+                    stringResource(R.string.location_detail_tab_items)
                 ),
                 selectedIndex = when (selectedTab) {
                     LocationDetailTab.SUB_LOCATIONS -> 0
-                    LocationDetailTab.STUFFS -> 1
+                    LocationDetailTab.ITEMS -> 1
                 },
                 onOptionSelected = { index ->
                     onSelectTab(
-                        if (index == 0) LocationDetailTab.SUB_LOCATIONS else LocationDetailTab.STUFFS
+                        if (index == 0) LocationDetailTab.SUB_LOCATIONS else LocationDetailTab.ITEMS
                     )
                 }
             )
@@ -473,7 +473,7 @@ private fun LocationDetailList(
                 }
             }
 
-            LocationDetailTab.STUFFS -> {
+            LocationDetailTab.ITEMS -> {
                 if (subtreeItems.isEmpty()) {
                     item(key = "empty_items") {
                         HousaveEmptyState(

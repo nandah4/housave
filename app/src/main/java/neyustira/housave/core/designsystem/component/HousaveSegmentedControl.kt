@@ -34,7 +34,7 @@ import neyustira.housave.core.designsystem.theme.HousaveRadius
 import neyustira.housave.core.designsystem.theme.HousaveTheme
 
 /**
- * Compact rounded segmented control for toggling peer views such as Locations vs Stuffs.
+ * Compact rounded segmented control for toggling peer views such as Locations vs Items.
  * Draws a sleek 36dp thumb inside a 42dp track while preserving a 48dp vertical touch target
  * and Role.Tab accessibility semantics.
  */
@@ -139,12 +139,12 @@ private fun HousaveSegmentedControlPreview() {
             verticalArrangement = Arrangement.spacedBy(HousaveDimens.Space12)
         ) {
             HousaveSegmentedControl(
-                options = listOf("Locations", "Stuffs"),
+                options = listOf("Locations", "Items"),
                 selectedIndex = 0,
                 onOptionSelected = {}
             )
             HousaveSegmentedControl(
-                options = listOf("Sub-Locations", "Stuffs", "History"),
+                options = listOf("Sub-Locations", "Items", "History"),
                 selectedIndex = 1,
                 onOptionSelected = {}
             )

@@ -53,7 +53,7 @@ import javax.inject.Inject
 
 enum class LocationDetailTab {
     SUB_LOCATIONS,
-    STUFFS
+    ITEMS
 }
 
 data class ChildLocationRowModel(

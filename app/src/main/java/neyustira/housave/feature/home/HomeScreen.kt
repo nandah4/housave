@@ -517,16 +517,16 @@ private fun HomeBrowseList(
             HousaveSegmentedControl(
                 options = listOf(
                     stringResource(R.string.home_tab_locations),
-                    stringResource(R.string.home_tab_stuffs)
+                    stringResource(R.string.home_tab_items)
                 ),
                 selectedIndex = when (uiState.selectedTab) {
                     HomeTab.LOCATIONS -> 0
-                    HomeTab.STUFFS -> 1
+                    HomeTab.ITEMS -> 1
                 },
                 onOptionSelected = { index ->
                     onAction(
                         HomeAction.SelectTab(
-                            if (index == 0) HomeTab.LOCATIONS else HomeTab.STUFFS
+                            if (index == 0) HomeTab.LOCATIONS else HomeTab.ITEMS
                         )
                     )
                 },
@@ -564,7 +564,7 @@ private fun HomeBrowseList(
                 }
             }
 
-            HomeTab.STUFFS -> {
+            HomeTab.ITEMS -> {
                 if (uiState.allItems.isEmpty()) {
                     item(key = "empty_items") {
                         HousaveEmptyState(
@@ -684,9 +684,9 @@ private fun HomeSearchResultsList(
         }
 
         if (uiState.searchResultItems.isNotEmpty()) {
-            item(key = "matching_stuffs_header") {
+            item(key = "matching_items_header") {
                 Text(
-                    text = stringResource(R.string.home_matching_stuffs_section),
+                    text = stringResource(R.string.home_matching_items_section),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.padding(horizontal = HousaveDimens.ScreenHorizontalPadding)
@@ -1295,7 +1295,7 @@ private fun HomeScreenContentPreview() {
         HomeScreenContent(
             uiState = HomeUiState(
                 isLoading = false,
-                selectedTab = HomeTab.STUFFS,
+                selectedTab = HomeTab.ITEMS,
                 pinnedItems = listOf(passport),
                 rootLocations = listOf(
                     HomeRootLocationRow(bedroom, childLocationCount = 2, itemCount = 3),
@@ -1323,7 +1323,7 @@ private fun HomeScreenEmptyPreview() {
         HomeScreenContent(
             uiState = HomeUiState(
                 isLoading = false,
-                selectedTab = HomeTab.STUFFS
+                selectedTab = HomeTab.ITEMS
             ),
             resolvePhotoFile = { null },
             onAction = {},

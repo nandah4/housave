@@ -111,7 +111,7 @@
 
     <!-- Location Detail Screen -->
     <string name="location_detail_tab_sublocations">Sub-Locations</string>
-    <string name="location_detail_tab_stuffs">Stuffs</string>
+    <string name="location_detail_tab_items">Items</string>
     <string name="location_detail_loading">Loading location...</string>
     <string name="location_detail_not_found_title">Location not found</string>
     <string name="location_detail_not_found_desc">This location may have been deleted.</string>
@@ -318,9 +318,9 @@
         <item quantity="other">%1$d expiring soon</item>
     </plurals>
     <string name="home_tab_locations">Locations</string>
-    <string name="home_tab_stuffs">Stuffs</string>
+    <string name="home_tab_items">Items</string>
     <string name="home_matching_locations_section">Locations</string>
-    <string name="home_matching_stuffs_section">Stuffs</string>
+    <string name="home_matching_items_section">Items</string>
     <string name="home_filter_clear_all">Clear all</string>
     <string name="home_loading">Loading your home...</string>
     <string name="home_error_title">Could not load your home</string>
