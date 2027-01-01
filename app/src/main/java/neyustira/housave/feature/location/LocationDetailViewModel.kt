@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -20,7 +21,10 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import neyustira.housave.core.common.AppResult
+import neyustira.housave.core.common.DateFormatter
 import neyustira.housave.core.common.DispatcherProvider
 import neyustira.housave.core.logging.AppLogger
 import neyustira.housave.core.media.LocationMediaHelper
@@ -28,6 +32,7 @@ import neyustira.housave.core.qr.LabelExporter
 import neyustira.housave.core.qr.LabelRenderInput
 import android.app.Activity
 import kotlinx.coroutines.withContext
+import neyustira.housave.domain.model.ItemError
 import neyustira.housave.domain.model.ItemWithDetails
 import neyustira.housave.domain.model.Location
 import neyustira.housave.domain.model.LocationDeleteSummary
@@ -39,8 +44,13 @@ import neyustira.housave.domain.usecase.CreateLocationUseCase
 import neyustira.housave.domain.usecase.DeleteLocationCascadeUseCase
 import neyustira.housave.domain.usecase.GetLocationDeleteSummaryUseCase
 import neyustira.housave.domain.usecase.LocationTreeHelper
+import neyustira.housave.domain.usecase.MoveItemResult
+import neyustira.housave.domain.usecase.MoveItemUseCase
+import neyustira.housave.domain.usecase.UndoMoveItemUseCase
+import neyustira.housave.domain.usecase.UpdateItemStockUseCase
 import neyustira.housave.domain.usecase.UpdateLocationParams
 import neyustira.housave.domain.usecase.UpdateLocationUseCase
+import neyustira.housave.feature.home.HomeFeedback
 import neyustira.housave.feature.location.component.AddEditLocationAction
 import neyustira.housave.feature.location.component.AddEditLocationState
 import neyustira.housave.feature.location.component.LocationFormError
@@ -81,7 +91,9 @@ data class LocationDetailUiState(
     val selectedTab: LocationDetailTab = LocationDetailTab.SUB_LOCATIONS,
     val editorState: AddEditLocationState? = null,
     val deleteDialog: DeleteConfirmationState? = null,
-    val qrPreviewState: QrLabelPreviewState? = null
+    val qrPreviewState: QrLabelPreviewState? = null,
+    val moveTargetItem: ItemWithDetails? = null,
+    val todayUtcMidnightEpochMs: Long = DateFormatter.todayUtcMidnightEpochMs()
 )
 
 sealed interface LocationDetailAction {
@@ -98,6 +110,13 @@ sealed interface LocationDetailAction {
     data object SaveQrLabelPng : LocationDetailAction
     data class PrintQrLabelPdf(val activity: Activity) : LocationDetailAction
     data object QrStoragePermissionDenied : LocationDetailAction
+    data class UpdateItemQuantity(val itemId: String, val quantity: Int) : LocationDetailAction
+    data class OpenMovePicker(val itemWithDetails: ItemWithDetails) : LocationDetailAction
+    data object DismissMovePicker : LocationDetailAction
+    data object PrepareScanMove : LocationDetailAction
+    data class MoveItemToLocation(val location: Location) : LocationDetailAction
+    data class MovePendingItemToLocationById(val locationId: String) : LocationDetailAction
+    data class UndoMove(val moveResult: MoveItemResult) : LocationDetailAction
 }
 
 sealed interface LocationDetailUiEvent {
@@ -105,25 +124,34 @@ sealed interface LocationDetailUiEvent {
     data class LocationUpdated(val name: String) : LocationDetailUiEvent
     data class LocationDeletedAndExit(val name: String) : LocationDetailUiEvent
     data object ShowDeleteError : LocationDetailUiEvent
+    data class ShowItemFeedback(val feedback: HomeFeedback) : LocationDetailUiEvent
+    data class ShowMoveSuccess(val moveResult: MoveItemResult) : LocationDetailUiEvent
+    data class ShowUndoSuccess(val restoredLocationName: String) : LocationDetailUiEvent
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class LocationDetailViewModel @Inject constructor(
-    savedStateHandle: SavedStateHandle,
+    private val savedStateHandle: SavedStateHandle,
     private val locationRepository: LocationRepository,
     private val itemRepository: ItemRepository,
     private val createLocationUseCase: CreateLocationUseCase,
     private val updateLocationUseCase: UpdateLocationUseCase,
     private val getLocationDeleteSummaryUseCase: GetLocationDeleteSummaryUseCase,
     private val deleteLocationCascadeUseCase: DeleteLocationCascadeUseCase,
+    private val moveItemUseCase: MoveItemUseCase,
+    private val undoMoveItemUseCase: UndoMoveItemUseCase,
+    private val updateItemStockUseCase: UpdateItemStockUseCase,
     private val locationMediaHelper: LocationMediaHelper,
     private val labelExporter: LabelExporter,
     private val dispatchers: DispatcherProvider,
     private val logger: AppLogger
 ) : ViewModel() {
 
+    internal var todayUtcMidnightProvider: () -> Long = { DateFormatter.todayUtcMidnightEpochMs() }
+
     private val locationId: String = savedStateHandle.toRoute<LocationDetailRoute>().locationId
+    private val optimisticQuantities = MutableStateFlow<Map<String, Int>>(emptyMap())
 
     private val _uiState = MutableStateFlow(LocationDetailUiState())
     val uiState: StateFlow<LocationDetailUiState> = _uiState.asStateFlow()
@@ -133,6 +161,8 @@ class LocationDetailViewModel @Inject constructor(
 
     private var observeJob: Job? = null
     private val pendingUnsavedPhotos = mutableSetOf<String>()
+    private val stockMutexes = mutableMapOf<String, Mutex>()
+    private val latestRequestedQuantities = mutableMapOf<String, Int>()
 
     init {
         observeLocationDetails()
@@ -180,6 +210,22 @@ class LocationDetailViewModel @Inject constructor(
                     state.copy(qrPreviewState = qr.copy(feedback = QrLabelFeedback.StoragePermissionDenied))
                 }
             }
+            is LocationDetailAction.UpdateItemQuantity -> updateItemQuantity(action.itemId, action.quantity)
+            is LocationDetailAction.OpenMovePicker -> {
+                _uiState.update { it.copy(moveTargetItem = action.itemWithDetails) }
+            }
+            LocationDetailAction.DismissMovePicker -> {
+                _uiState.update { it.copy(moveTargetItem = null) }
+            }
+            LocationDetailAction.PrepareScanMove -> {
+                val target = _uiState.value.moveTargetItem ?: return
+                savedStateHandle[KEY_PENDING_SCAN_ITEM_ID] = target.item.id
+                savedStateHandle[KEY_PENDING_SCAN_FROM_LOCATION_ID] = target.item.locationId
+                _uiState.update { it.copy(moveTargetItem = null) }
+            }
+            is LocationDetailAction.MoveItemToLocation -> moveItem(action.location)
+            is LocationDetailAction.MovePendingItemToLocationById -> movePendingScanItem(action.locationId)
+            is LocationDetailAction.UndoMove -> undoMove(action.moveResult)
         }
     }
 
@@ -196,18 +242,20 @@ class LocationDetailViewModel @Inject constructor(
                         combine(
                             locationRepository.observeChildLocations(location.id),
                             itemRepository.observeItemsByPathPrefix(location.pathIds),
-                            locationRepository.observeAllLocations()
-                        ) { children, subtreeItems, allLocations ->
+                            locationRepository.observeAllLocations(),
+                            optimisticQuantities
+                        ) { children, subtreeItems, allLocations, overrides ->
                             DetailBundle(
                                 location = location,
                                 children = children,
-                                subtreeItems = subtreeItems,
+                                subtreeItems = applyQuantityOverrides(subtreeItems, overrides),
                                 allLocations = allLocations
                             )
                         }
                     }
                 }
                 .catch { throwable ->
+                    if (throwable is CancellationException) throw throwable
                     logger.e(TAG, "Failed observing location detail id=$locationId", throwable)
                     _uiState.update { it.copy(isLoading = false, hasError = true) }
                 }
@@ -257,7 +305,8 @@ class LocationDetailViewModel @Inject constructor(
                             breadcrumbs = LocationTreeHelper.parseBreadcrumbSegments(bundle.location),
                             childLocations = childModels,
                             subtreeItems = bundle.subtreeItems,
-                            allLocations = bundle.allLocations
+                            allLocations = bundle.allLocations,
+                            todayUtcMidnightEpochMs = todayUtcMidnightProvider()
                         )
                     }
                 }
@@ -609,6 +658,97 @@ class LocationDetailViewModel @Inject constructor(
         super.onCleared()
     }
 
+    private fun updateItemQuantity(itemId: String, requestedQuantity: Int) {
+        val clamped = requestedQuantity.coerceAtLeast(0)
+        latestRequestedQuantities[itemId] = clamped
+        optimisticQuantities.update { it + (itemId to clamped) }
+
+        val mutex = synchronized(stockMutexes) {
+            stockMutexes.getOrPut(itemId) { Mutex() }
+        }
+        viewModelScope.launch {
+            mutex.withLock {
+                // Coalesce rapid taps per item so writes never persist out of order.
+                val target = latestRequestedQuantities[itemId] ?: return@withLock
+                val result = updateItemStockUseCase(itemId, target)
+                if (latestRequestedQuantities[itemId] == target) {
+                    latestRequestedQuantities.remove(itemId)
+                    optimisticQuantities.update { it - itemId }
+                }
+                if (result is AppResult.Error) {
+                    logger.w(TAG, "Failed updating stock item=$itemId", result.throwable)
+                    _events.send(LocationDetailUiEvent.ShowItemFeedback(HomeFeedback.STOCK_ERROR))
+                }
+            }
+        }
+    }
+
+    private fun moveItem(targetLocation: Location) {
+        val targetItem = _uiState.value.moveTargetItem ?: return
+        _uiState.update { it.copy(moveTargetItem = null) }
+        executeMove(targetItem.item.id, targetItem.item.locationId, targetLocation.id)
+    }
+
+    private fun movePendingScanItem(targetLocationId: String) {
+        val itemId = savedStateHandle.remove<String>(KEY_PENDING_SCAN_ITEM_ID) ?: return
+        val fromLocationId = savedStateHandle.remove<String>(KEY_PENDING_SCAN_FROM_LOCATION_ID) ?: return
+        executeMove(itemId, fromLocationId, targetLocationId)
+    }
+
+    private fun executeMove(itemId: String, currentLocationId: String, targetLocationId: String) {
+        if (currentLocationId == targetLocationId) {
+            viewModelScope.launch {
+                _events.send(LocationDetailUiEvent.ShowItemFeedback(HomeFeedback.MOVE_SAME_LOCATION))
+            }
+            return
+        }
+
+        viewModelScope.launch {
+            when (val result = moveItemUseCase(itemId, targetLocationId)) {
+                is AppResult.Success -> {
+                    _events.send(LocationDetailUiEvent.ShowMoveSuccess(result.data))
+                }
+                is AppResult.Error -> {
+                    val feedback = if (result.throwable is ItemError.SameLocation) {
+                        HomeFeedback.MOVE_SAME_LOCATION
+                    } else {
+                        HomeFeedback.MOVE_ERROR
+                    }
+                    _events.send(LocationDetailUiEvent.ShowItemFeedback(feedback))
+                }
+            }
+        }
+    }
+
+    private fun undoMove(moveResult: MoveItemResult) {
+        viewModelScope.launch {
+            when (val result = undoMoveItemUseCase(moveResult)) {
+                is AppResult.Success -> {
+                    _events.send(LocationDetailUiEvent.ShowUndoSuccess(moveResult.fromLocationName))
+                }
+                is AppResult.Error -> {
+                    val feedback = if (result.throwable is ItemError.UndoUnavailable) {
+                        HomeFeedback.UNDO_UNAVAILABLE
+                    } else {
+                        HomeFeedback.UNDO_ERROR
+                    }
+                    _events.send(LocationDetailUiEvent.ShowItemFeedback(feedback))
+                }
+            }
+        }
+    }
+
+    private fun applyQuantityOverrides(
+        items: List<ItemWithDetails>,
+        overrides: Map<String, Int>
+    ): List<ItemWithDetails> {
+        if (overrides.isEmpty()) return items
+        return items.map { entry ->
+            val overrideQty = overrides[entry.item.id] ?: return@map entry
+            entry.copy(item = entry.item.copy(quantity = overrideQty))
+        }
+    }
+
     private data class DetailBundle(
         val location: Location,
         val children: List<Location>,
@@ -617,6 +757,8 @@ class LocationDetailViewModel @Inject constructor(
     )
 
     private companion object {
+        const val KEY_PENDING_SCAN_ITEM_ID = "pending_scan_move_item_id"
+        const val KEY_PENDING_SCAN_FROM_LOCATION_ID = "pending_scan_move_from_location_id"
         const val TAG = "[LocationDetail]"
     }
 }

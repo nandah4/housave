@@ -43,8 +43,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -85,7 +87,9 @@ import neyustira.housave.domain.model.ItemWithDetails
 import neyustira.housave.domain.model.Location
 import neyustira.housave.domain.model.LocationDeleteSummary
 import neyustira.housave.domain.model.LocationType
+import neyustira.housave.feature.home.HomeFeedback
 import neyustira.housave.feature.location.component.AddEditLocationModal
+import neyustira.housave.feature.location.component.LocationPickerBottomSheet
 import neyustira.housave.feature.location.component.locationTypeLabel
 import neyustira.housave.feature.scanner.component.QrLabelPreviewModal
 import java.io.File
@@ -99,6 +103,9 @@ fun LocationDetailScreen(
     modifier: Modifier = Modifier,
     onItemClick: ((String) -> Unit)? = null,
     onQrClick: ((Location) -> Unit)? = null,
+    onScanQrClick: (() -> Unit)? = null,
+    scannedLocationId: String? = null,
+    onScannedLocationConsumed: () -> Unit = {},
     externalSnackbarMessage: String? = null,
     onExternalSnackbarShown: () -> Unit = {}
 ) {
@@ -108,6 +115,13 @@ fun LocationDetailScreen(
     val context = LocalContext.current
 
     val itemPendingMessage = stringResource(R.string.location_detail_item_pending)
+
+    LaunchedEffect(scannedLocationId) {
+        if (!scannedLocationId.isNullOrBlank()) {
+            viewModel.onAction(LocationDetailAction.MovePendingItemToLocationById(scannedLocationId))
+            onScannedLocationConsumed()
+        }
+    }
 
     LaunchedEffect(externalSnackbarMessage) {
         if (!externalSnackbarMessage.isNullOrBlank()) {
@@ -137,6 +151,34 @@ fun LocationDetailScreen(
                         context.getString(R.string.location_delete_error)
                     )
                 }
+                is LocationDetailUiEvent.ShowItemFeedback -> {
+                    val messageRes = when (event.feedback) {
+                        HomeFeedback.STOCK_ERROR -> R.string.item_detail_stock_error
+                        HomeFeedback.MOVE_SAME_LOCATION -> R.string.item_detail_move_same_location
+                        HomeFeedback.MOVE_ERROR -> R.string.item_detail_move_error
+                        HomeFeedback.UNDO_UNAVAILABLE -> R.string.item_detail_undo_unavailable
+                        HomeFeedback.UNDO_ERROR -> R.string.item_detail_undo_error
+                    }
+                    snackbarHostState.showSnackbar(context.getString(messageRes))
+                }
+                is LocationDetailUiEvent.ShowMoveSuccess -> {
+                    val result = snackbarHostState.showSnackbar(
+                        message = context.getString(
+                            R.string.item_detail_moved_snackbar,
+                            event.moveResult.toLocationName
+                        ),
+                        actionLabel = context.getString(R.string.item_detail_undo_action),
+                        duration = SnackbarDuration.Long
+                    )
+                    if (result == SnackbarResult.ActionPerformed) {
+                        viewModel.onAction(LocationDetailAction.UndoMove(event.moveResult))
+                    }
+                }
+                is LocationDetailUiEvent.ShowUndoSuccess -> {
+                    snackbarHostState.showSnackbar(
+                        context.getString(R.string.item_detail_undo_success, event.restoredLocationName)
+                    )
+                }
             }
         }
     }
@@ -162,6 +204,7 @@ fun LocationDetailScreen(
                 viewModel.onAction(LocationDetailAction.OpenQrPreview)
             }
         },
+        onScanQrClick = onScanQrClick,
         modifier = modifier
     )
 }
@@ -176,7 +219,8 @@ fun LocationDetailScreenContent(
     onLocationClick: (String) -> Unit,
     onItemClick: (String) -> Unit,
     onQrClick: (Location) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onScanQrClick: (() -> Unit)? = null
 ) {
     val currentLocation = uiState.location
     var showOverflowMenu by remember { mutableStateOf(false) }
@@ -305,6 +349,7 @@ fun LocationDetailScreenContent(
                         childLocations = uiState.childLocations,
                         subtreeItems = uiState.subtreeItems,
                         selectedTab = uiState.selectedTab,
+                        todayUtcMidnightEpochMs = uiState.todayUtcMidnightEpochMs,
                         resolvePhotoFile = resolvePhotoFile,
                         onBreadcrumbClick = { clickedId ->
                             if (clickedId != currentLocation.id) {
@@ -314,7 +359,11 @@ fun LocationDetailScreenContent(
                         onSelectTab = { onAction(LocationDetailAction.SelectTab(it)) },
                         onChildLocationClick = onLocationClick,
                         onAddSubLocationClick = { onAction(LocationDetailAction.OpenAddSubLocation) },
-                        onItemClick = { itemId -> onItemClick(itemId) }
+                        onItemClick = { itemId -> onItemClick(itemId) },
+                        onMoveClick = { item -> onAction(LocationDetailAction.OpenMovePicker(item)) },
+                        onQuantityChange = { itemId, qty ->
+                            onAction(LocationDetailAction.UpdateItemQuantity(itemId, qty))
+                        }
                     )
                 }
             }
@@ -358,6 +407,27 @@ fun LocationDetailScreenContent(
             onStoragePermissionDenied = { onAction(LocationDetailAction.QrStoragePermissionDenied) }
         )
     }
+
+    val moveTarget = uiState.moveTargetItem
+    if (moveTarget != null) {
+        LocationPickerBottomSheet(
+            title = stringResource(R.string.item_detail_move_picker_title),
+            onDismissRequest = { onAction(LocationDetailAction.DismissMovePicker) },
+            onLocationSelected = { selected ->
+                if (selected != null) {
+                    onAction(LocationDetailAction.MoveItemToLocation(selected))
+                }
+            },
+            onScanQrClick = if (onScanQrClick != null) {
+                {
+                    onAction(LocationDetailAction.PrepareScanMove)
+                    onScanQrClick()
+                }
+            } else {
+                null
+            }
+        )
+    }
 }
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {
@@ -373,12 +443,15 @@ private fun LocationDetailList(
     childLocations: List<ChildLocationRowModel>,
     subtreeItems: List<ItemWithDetails>,
     selectedTab: LocationDetailTab,
+    todayUtcMidnightEpochMs: Long,
     resolvePhotoFile: (String?) -> File?,
     onBreadcrumbClick: (String) -> Unit,
     onSelectTab: (LocationDetailTab) -> Unit,
     onChildLocationClick: (String) -> Unit,
     onAddSubLocationClick: () -> Unit,
-    onItemClick: (String) -> Unit
+    onItemClick: (String) -> Unit,
+    onMoveClick: (ItemWithDetails) -> Unit,
+    onQuantityChange: (String, Int) -> Unit
 ) {
     val accentColor = LocationIconMapper.parseColor(
         colorHex = location.colorHex,
@@ -491,7 +564,14 @@ private fun LocationDetailList(
                         HousaveItemCard(
                             itemWithDetails = itemWithDetails,
                             photoFile = resolvePhotoFile(itemWithDetails.item.coverPhotoPath),
-                            onClick = { onItemClick(itemWithDetails.item.id) }
+                            todayUtcMidnightEpochMs = todayUtcMidnightEpochMs,
+                            onClick = { onItemClick(itemWithDetails.item.id) },
+                            onMoveClick = { onMoveClick(itemWithDetails) },
+                            onQuantityChange = if (itemWithDetails.item.isConsumable) {
+                                { qty -> onQuantityChange(itemWithDetails.item.id, qty) }
+                            } else {
+                                null
+                            }
                         )
                     }
                 }

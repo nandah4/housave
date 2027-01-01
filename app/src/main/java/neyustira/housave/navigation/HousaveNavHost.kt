@@ -191,6 +191,9 @@ fun HousaveNavHost(
         composable<LocationDetailRoute> { backStackEntry ->
             val viewModel: LocationDetailViewModel = hiltViewModel()
             val context = LocalContext.current
+            val scannedLocationId by backStackEntry.savedStateHandle
+                .getStateFlow<String?>(SCANNED_LOCATION_ID_KEY, null)
+                .collectAsStateWithLifecycle()
             val deletedChildName = backStackEntry.savedStateHandle.get<String>(DELETED_LOCATION_NAME_KEY)
             val deletedItemName = backStackEntry.savedStateHandle.get<String>(DELETED_ITEM_NAME_KEY)
             val externalMessage = when {
@@ -218,6 +221,13 @@ fun HousaveNavHost(
                         ?.savedStateHandle
                         ?.set(DELETED_LOCATION_NAME_KEY, deletedName)
                     navController.popBackStack()
+                },
+                onScanQrClick = {
+                    navController.navigate(QrScannerRoute(ScanMode.PICK_LOCATION.name))
+                },
+                scannedLocationId = scannedLocationId,
+                onScannedLocationConsumed = {
+                    backStackEntry.savedStateHandle.remove<String>(SCANNED_LOCATION_ID_KEY)
                 },
                 externalSnackbarMessage = externalMessage,
                 onExternalSnackbarShown = {
