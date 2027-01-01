@@ -115,7 +115,7 @@ class ScheduleExpiryRemindersUseCase(
                 if (defaultReminderDays > 0) add(defaultReminderDays)
             }.distinct().sortedDescending()
 
-            return offsets.mapNotNull { daysBefore ->
+            val plans = offsets.mapNotNull { daysBefore ->
                 val triggerDate = expiryLocalDate.minusDays(daysBefore.toLong())
                 val triggerAtMs = triggerDate
                     .atTime(REMINDER_HOUR_LOCAL, 0)
@@ -132,6 +132,29 @@ class ScheduleExpiryRemindersUseCase(
                 } else {
                     null
                 }
+            }
+
+            if (plans.isNotEmpty()) return plans
+
+            // If all advance offsets (including H-1) already passed (e.g., an item expiring
+            // tomorrow logged after 09:00 AM), fall back to a single 09:00 AM alert on the
+            // expiry date itself so urgent items are not dropped silently.
+            val expiryDayTriggerMs = expiryLocalDate
+                .atTime(REMINDER_HOUR_LOCAL, 0)
+                .atZone(zoneId)
+                .toInstant()
+                .toEpochMilli()
+            val fallbackDelayMs = expiryDayTriggerMs - nowEpochMs
+            return if (fallbackDelayMs > 0L) {
+                listOf(
+                    ReminderPlan(
+                        daysBefore = 0,
+                        triggerAtEpochMs = expiryDayTriggerMs,
+                        delayMs = fallbackDelayMs
+                    )
+                )
+            } else {
+                emptyList()
             }
         }
     }

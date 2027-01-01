@@ -117,7 +117,8 @@ class ScheduleExpiryRemindersUseCaseTest {
             AppPreferences(defaultReminderDays = 7)
         )
 
-        val pastExpiryUtcMs = LocalDate.of(2026, 1, 10)
+        // Yesterday is fully past (including the H-0 09:00 fallback).
+        val pastExpiryUtcMs = LocalDate.of(2026, 1, 9)
             .atStartOfDay(ZoneOffset.UTC)
             .toInstant()
             .toEpochMilli()
@@ -128,5 +129,100 @@ class ScheduleExpiryRemindersUseCaseTest {
         coVerify(exactly = 1) { reminderRepository.deleteRemindersForItem("item-4") }
         coVerify(exactly = 0) { reminderWorkScheduler.enqueueReminder(any(), any(), any(), any(), any()) }
         coVerify(exactly = 0) { reminderRepository.upsertReminders(any()) }
+    }
+
+    @Test
+    fun `falls back to H-0 at 09-00 when item expires tomorrow and H-1 already passed`() {
+        val afterNineTodayMs = LocalDate.of(2026, 1, 10)
+            .atTime(14, 0)
+            .atZone(fixedZone)
+            .toInstant()
+            .toEpochMilli()
+        val tomorrowUtcMs = LocalDate.of(2026, 1, 11)
+            .atStartOfDay(ZoneOffset.UTC)
+            .toInstant()
+            .toEpochMilli()
+
+        val plans = ScheduleExpiryRemindersUseCase.computeReminderPlans(
+            expiryDateUtcEpochMs = tomorrowUtcMs,
+            defaultReminderDays = 7,
+            nowEpochMs = afterNineTodayMs,
+            zoneId = fixedZone
+        )
+
+        assertEquals(listOf(0), plans.map { it.daysBefore })
+        val expectedTriggerMs = LocalDate.of(2026, 1, 11)
+            .atTime(9, 0)
+            .atZone(fixedZone)
+            .toInstant()
+            .toEpochMilli()
+        assertEquals(expectedTriggerMs, plans.first().triggerAtEpochMs)
+    }
+
+    @Test
+    fun `falls back to H-0 today at 09-00 when item expires today before 09-00`() {
+        val earlyTodayMs = LocalDate.of(2026, 1, 10)
+            .atTime(7, 0)
+            .atZone(fixedZone)
+            .toInstant()
+            .toEpochMilli()
+        val todayUtcMs = LocalDate.of(2026, 1, 10)
+            .atStartOfDay(ZoneOffset.UTC)
+            .toInstant()
+            .toEpochMilli()
+
+        val plans = ScheduleExpiryRemindersUseCase.computeReminderPlans(
+            expiryDateUtcEpochMs = todayUtcMs,
+            defaultReminderDays = 7,
+            nowEpochMs = earlyTodayMs,
+            zoneId = fixedZone
+        )
+
+        assertEquals(listOf(0), plans.map { it.daysBefore })
+        val expectedTriggerMs = LocalDate.of(2026, 1, 10)
+            .atTime(9, 0)
+            .atZone(fixedZone)
+            .toInstant()
+            .toEpochMilli()
+        assertEquals(expectedTriggerMs, plans.first().triggerAtEpochMs)
+    }
+
+    @Test
+    fun `does not add H-0 fallback when H-1 is still in the future`() {
+        val tomorrowUtcMs = LocalDate.of(2026, 1, 11)
+            .atStartOfDay(ZoneOffset.UTC)
+            .toInstant()
+            .toEpochMilli()
+
+        val plans = ScheduleExpiryRemindersUseCase.computeReminderPlans(
+            expiryDateUtcEpochMs = tomorrowUtcMs,
+            defaultReminderDays = 7,
+            nowEpochMs = nowMs, // 2026-01-10 08:00 UTC -> H-1 at 09:00 is still future
+            zoneId = fixedZone
+        )
+
+        assertEquals(listOf(1), plans.map { it.daysBefore })
+    }
+
+    @Test
+    fun `returns empty plans when item expires today after 09-00`() {
+        val afterNineTodayMs = LocalDate.of(2026, 1, 10)
+            .atTime(10, 0)
+            .atZone(fixedZone)
+            .toInstant()
+            .toEpochMilli()
+        val todayUtcMs = LocalDate.of(2026, 1, 10)
+            .atStartOfDay(ZoneOffset.UTC)
+            .toInstant()
+            .toEpochMilli()
+
+        val plans = ScheduleExpiryRemindersUseCase.computeReminderPlans(
+            expiryDateUtcEpochMs = todayUtcMs,
+            defaultReminderDays = 7,
+            nowEpochMs = afterNineTodayMs,
+            zoneId = fixedZone
+        )
+
+        assertEquals(emptyList<ReminderPlan>(), plans)
     }
 }

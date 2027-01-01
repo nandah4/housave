@@ -82,10 +82,10 @@ class NotificationHelper @Inject constructor(
         )
 
         val title = context.getString(R.string.notif_expiry_title, itemName)
-        val body = if (daysBefore <= 1) {
-            context.getString(R.string.notif_expiry_body_tomorrow, expiryDateLabel)
-        } else {
-            context.getString(R.string.notif_expiry_body_days, daysBefore, expiryDateLabel)
+        val body = when {
+            daysBefore <= 0 -> context.getString(R.string.notif_expiry_body_today, expiryDateLabel)
+            daysBefore == 1 -> context.getString(R.string.notif_expiry_body_tomorrow, expiryDateLabel)
+            else -> context.getString(R.string.notif_expiry_body_days, daysBefore, expiryDateLabel)
         }
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)

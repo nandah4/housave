@@ -51,7 +51,7 @@ class ExpiryReminderWorker @AssistedInject constructor(
         val posted = notificationHelper.showExpiryReminderNotification(
             itemId = item.id,
             itemName = item.name,
-            daysBefore = daysBefore.coerceAtLeast(1),
+            daysBefore = daysBefore.coerceAtLeast(0),
             expiryDateLabel = formattedDate,
             notificationId = notificationId
         )

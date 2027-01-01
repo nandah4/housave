@@ -413,6 +413,7 @@
     <string name="notif_channel_expiry_name">Expiry Reminders</string>
     <string name="notif_channel_expiry_desc">Local alerts before tracked items reach their expiry date.</string>
     <string name="notif_expiry_title">Expiring soon: %1$s</string>
+    <string name="notif_expiry_body_today">Expires today (%1$s). Tap to inspect or restock.</string>
     <string name="notif_expiry_body_tomorrow">Expires tomorrow (%1$s). Tap to inspect or restock.</string>
     <string name="notif_expiry_body_days">Expires in %1$d days (%2$s). Tap to view details.</string>
 
